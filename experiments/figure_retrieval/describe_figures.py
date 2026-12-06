@@ -59,11 +59,18 @@ def describe(client: Groq, image_path) -> str:
             text = response.choices[0].message.content or ""
             # Some reasoning models wrap their thinking in <think>...</think>; drop it.
             return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-        except RateLimitError:
-            wait = 15 * (attempt + 1)
-            print(f"    rate limited, waiting {wait}s ...")
-            time.sleep(wait)
-    raise RuntimeError("Still rate limited after several retries. Re-run later; finished figures are cached.")
+        except RateLimitError as error:
+            # Groq says how long to wait in the "retry-after" header (seconds), and its
+            # message names the limit that was hit (requests/tokens per minute or per day).
+            retry_after = error.response.headers.get("retry-after")
+            wait = float(retry_after) if retry_after else 15 * (attempt + 1)
+            if wait > settings.VLM_MAX_WAIT_SECONDS:
+                sys.exit(f"\nRate limit needs a {wait / 60:.0f}-minute wait, so stopping here.\n"
+                         f"Groq says: {error.message}\n"
+                         f"Finished figures are cached: just run this script again later.")
+            print(f"    rate limited, waiting {wait:.0f}s (Groq: {error.message[:120]})")
+            time.sleep(wait + 1)
+    sys.exit("Still rate limited after several retries. Run again later; finished figures are cached.")
 
 
 def main() -> None:

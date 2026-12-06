@@ -48,6 +48,7 @@ PADDING_PT = 4            # extra margin around each crop
 VLM_MODEL = "qwen/qwen3.8-27b"   # a vision-capable model on Groq
 VLM_MAX_TOKENS = 600
 VLM_PAUSE_SECONDS = 2.0          # pause between calls to respect free-tier rate limits
+VLM_MAX_WAIT_SECONDS = 600       # if the API asks us to wait longer than this, stop (resume later)
 
 VLM_PROMPT = """You are describing a figure from an audio/speech research paper so that it can be found by search.
 Describe what the figure shows in 120-200 words:
