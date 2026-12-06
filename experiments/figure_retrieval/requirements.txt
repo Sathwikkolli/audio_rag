@@ -1,0 +1,14 @@
+# Figure-retrieval experiment. Install with:  python -m pip install -r requirements.txt
+# (On a GPU node, install the CUDA build of torch first if your env doesn't have it:
+#  https://pytorch.org/get-started/locally/)
+torch
+transformers>=4.45      # CLIP and SigLIP
+sentencepiece           # SigLIP's tokenizer
+protobuf                # SigLIP's tokenizer
+sentence-transformers   # BGE text embeddings
+pymupdf                 # PDF parsing and figure cropping
+pillow
+numpy
+matplotlib              # results chart
+groq                    # vision LLM for figure descriptions
+python-dotenv

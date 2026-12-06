@@ -1,0 +1,106 @@
+"""
+config.py  -  every setting for the RAG in ONE place.
+
+Why a config file?
+    Every other file imports its settings from here. When you want to experiment
+    (bigger chunks? more retrieved chunks? a different LLM?), you change ONE
+    number here instead of hunting through the code.
+
+Nothing in this file *does* anything. It only defines values.
+"""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# ---------------------------------------------------------------------------
+# API keys
+# ---------------------------------------------------------------------------
+# load_dotenv() reads the .env file next to this script and puts its lines
+# (GROQ_API_KEY=...) into os.environ.
+# If a key is already set in your system environment, that value is kept.
+load_dotenv(Path(__file__).parent / ".env")
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+# (No embedding key any more: the BGE embedding model runs on your own PC.)
+
+# ---------------------------------------------------------------------------
+# Folders
+# ---------------------------------------------------------------------------
+# Path(__file__).parent = the folder this file lives in (audio-rag/).
+# Building paths from it means the scripts work no matter where you run them from.
+PROJECT_DIR = Path(__file__).parent
+PAPERS_DIR = PROJECT_DIR / "papers"   # input:  your PDF research papers
+INDEX_DIR = PROJECT_DIR / "index"     # output: what build_index.py saves
+
+VECTORS_FILE = INDEX_DIR / "vectors.npy"  # one row of numbers per chunk
+CHUNKS_FILE = INDEX_DIR / "chunks.json"   # the chunk text + paper name + page
+# ^ index/ is only used by the old numpy store (store_numpy.py), kept for comparison.
+
+# Chroma vector database (store.py): everything lives in this one folder.
+CHROMA_DIR = PROJECT_DIR / "chroma_db"
+COLLECTION_NAME = "audio_papers"   # like a table name inside the database
+
+# Where Hugging Face stores downloaded models. The default is on C:, which is
+# nearly full on this PC, so we point it at D:. This MUST be set before
+# sentence_transformers is imported - embedder.py imports config first.
+if os.name == "nt" and Path("D:/").exists():  # only on the Windows dev laptop
+    os.environ.setdefault("HF_HOME", r"D:\hf_cache")
+
+# ---------------------------------------------------------------------------
+# Step 2: CHUNK
+# ---------------------------------------------------------------------------
+# A chunk is the unit we search over and hand to the LLM.
+#   Too big   -> each chunk mixes several topics, so the search gets fuzzy,
+#                and fewer chunks fit in the prompt.
+#   Too small -> a chunk loses its context ("it improves robustness" - what is "it"?).
+#
+# The EMBEDDING MODEL also sets a hard limit: BGE reads at most 512 tokens and
+# silently IGNORES the rest. Paper text is ~1.5-2 tokens per word, so
+# 250 words (~400-500 tokens) keeps nearly every chunk inside the limit.
+CHUNK_SIZE_WORDS = 250
+
+# The overlap repeats the last N words of one chunk at the start of the next,
+# so an idea that sits on a chunk boundary still appears whole in one chunk.
+CHUNK_OVERLAP_WORDS = 50
+
+# ---------------------------------------------------------------------------
+# Steps 3 & 5: EMBED  (BGE, running locally)
+# ---------------------------------------------------------------------------
+# BAAI/bge-base-en-v1.5: an open-source embedding model (768 numbers per vector).
+# It is downloaded once (~440 MB) from Hugging Face, then runs on your CPU.
+# IMPORTANT: chunks and questions MUST be embedded with the same model,
+# otherwise their vectors live in different "spaces" and can't be compared.
+EMBED_MODEL = "BAAI/bge-base-en-v1.5"
+
+# BGE was trained to put this instruction in front of a search QUESTION
+# (not in front of the chunks). It plays the same role as Voyage's
+# input_type="query": it tells the model "this is a question looking for answers".
+BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+
+# How many chunks the model processes at once on the CPU. Only affects speed
+# and memory, never the result.
+EMBED_BATCH_SIZE = 32
+
+# ---------------------------------------------------------------------------
+# Step 6: RETRIEVE
+# ---------------------------------------------------------------------------
+# How many of the most similar chunks to put into the prompt.
+# More = more context for the LLM, but also more noise and a longer prompt.
+TOP_K = 5
+
+# ---------------------------------------------------------------------------
+# Step 8: GENERATE  (Groq)
+# ---------------------------------------------------------------------------
+# An open-weight model served by Groq. Other options on your account:
+#   "openai/gpt-oss-20b" (faster, smaller), "qwen/qwen3.8-27b"
+LLM_MODEL = "openai/gpt-oss-120b"
+
+# 0 = deterministic, sticks closely to the given text (what we want for RAG).
+# Higher values make answers more "creative", which here means less faithful.
+LLM_TEMPERATURE = 0.0
+
+# gpt-oss is a "reasoning" model: it thinks before answering. "low" is enough
+# for reading 5 chunks and answering; "medium"/"high" are slower.
+LLM_REASONING_EFFORT = "low"

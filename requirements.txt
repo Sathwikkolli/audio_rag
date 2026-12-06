@@ -1,0 +1,7 @@
+# Everything this project needs. Install with:  python -m pip install -r requirements.txt
+pymupdf          # step 1 LOAD      - reads text out of PDFs   (imported as "fitz")
+sentence-transformers  # steps 3 & 5 - runs the BGE embedding model locally (installs torch too)
+numpy            # vectors as arrays (and the old brute-force search in store_numpy.py)
+chromadb         # steps 4 & 6      - vector database: stores chunks + vectors, HNSW search
+groq             # step 8 GENERATE  - Groq LLM API client
+python-dotenv    # loads API keys from the .env file

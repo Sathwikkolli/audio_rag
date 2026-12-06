@@ -1,0 +1,16 @@
+# secrets
+.env
+
+# papers are the authors' copyrighted work: not redistributed (see experiments/figure_retrieval/papers.csv)
+papers/*.pdf
+
+# generated indexes and caches (rebuilt by build_index.py)
+index/
+chroma_db/
+__pycache__/
+*.pyc
+
+# experiment: generated figures/descriptions and job logs (results/ IS committed)
+experiments/figure_retrieval/work/
+experiments/figure_retrieval/logs/*
+!experiments/figure_retrieval/logs/.gitkeep

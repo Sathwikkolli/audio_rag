@@ -1,0 +1,22 @@
+file,title,venue_or_source,arxiv_id
+audioseal.pdf,Proactive Detection of Voice Cloning with Localized Watermarking (AudioSeal),ICML 2024,2401.17264
+wavmark.pdf,WavMark: Watermarking for Audio Generation,arXiv,2308.12770v3
+voicemark.pdf,VoiceMark: Zero-Shot Voice Cloning-Resistant Watermarking Approach Leveraging Speaker-Specific Latents,arXiv,2505.21568v2
+xattnmark.pdf,XAttnMark: Learning Robust Audio Watermarking with Cross-Attention,ICML 2025,2502.04230
+melshield.pdf,MelShield: Robust Mel-Domain Audio Watermarking for Provenance Attribution of AI Generated Synthesized Speech,arXiv,2605.01515v1
+invisible_wm_diffusion.pdf,Invisible Watermarking for Audio Generation Diffusion Models,arXiv,2309.13166v2
+sok_audio_wm_robustness.pdf,SoK: How Robust is Audio Watermarking in Generative AI models?,arXiv,2503.19176v2
+videoseal.pdf,Video Seal: Open and Efficient Video Watermarking,arXiv,2412.09492
+antispoofing_survey.pdf,Audio Anti-Spoofing Detection: A Survey,arXiv,2404.13914v1
+superb_deepfake_benchmark.pdf,A SUPERB-Style Benchmark of Self-Supervised Speech Models for Audio Deepfake Detection,arXiv,2603.01482v1
+aura.pdf,AURA: A Stegaformer-Based Scalable Deep Audio Watermark with Extreme Robustness,IEEE (add manually),
+aware.pdf,AWARE: Audio Watermarking via Adversarial Resistance to Edits,(add manually),
+rnpm.pdf,RNPM: Neural-Guided Embedding Region Selection and Error Correction for Robust Parallel Multi-Watermarking,IEEE/ACM TASLP 2025 (add manually),
+adaptive_framewise_wm.pdf,An Adaptive Audio Watermarking with Frame-Wise Control Parameter Searching,Digital Signal Processing 2025 (add manually),
+audio_wm_algorithm_mdpi.pdf,An Audio Watermarking Algorithm Based on Deep Learning (MDPI),MDPI (open access; add manually),
+spread_spectrum_wm.pdf,Robust Audio Watermarking Using Frequency Selective Spread Spectrum Theory,ICASSP (add manually),
+perceptual_masking_wm_1998.pdf,Robust Audio Watermarking Using Perceptual Masking,Signal Processing 1998 (add manually),
+deepfake_feature_fusion.pdf,A Comprehensive Approach to Deepfake Audio Detection Using Feature Fusion and Deep Learning,ICCIT 2024 (add manually),
+hubert_ecapa_deepfake.pdf,Hubert-Derived SSL Features and ECAPA-TDNN Matching for Robust Deepfake Detection,IEEE MLSP 2025 (add manually),
+qamo.pdf,QAMO: Quality-Aware Multi-Centroid One-Class Learning for Speech Deepfake Detection,(add manually),
+telephony_source_tracing.pdf,The Effect of Telephony Transmission on Source Tracing of Audio Deepfakes,Odyssey 2026 (add manually),
