@@ -14,3 +14,6 @@ __pycache__/
 experiments/figure_retrieval/work/
 experiments/figure_retrieval/logs/*
 !experiments/figure_retrieval/logs/.gitkeep
+
+# chunking benchmark: generated blocks/chunks contain the papers' text
+experiments/chunking/work/

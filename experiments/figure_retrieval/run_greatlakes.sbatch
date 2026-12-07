@@ -11,7 +11,7 @@
 # EDIT the three lines marked "EDIT" before the first run.
 # ---------------------------------------------------------------------------
 #SBATCH --job-name=fig-retrieval
-#SBATCH --account=YOUR_SLURM_ACCOUNT          # EDIT: your Great Lakes account (see: my_accounts)
+#SBATCH --account=hafiz1                      # EDIT: your Great Lakes account (see: my_accounts)
 #SBATCH --partition=gpu                       # GPU partition (spgpu also works)
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4
@@ -22,11 +22,12 @@
 set -euo pipefail
 
 # EDIT: activate your existing environment (pick ONE of these styles)
-source "$HOME/envs/audio-rag/bin/activate"   # a python venv
-# conda activate audio-rag                    # or a conda env (after: module load python3.11-anaconda)
+# (in a batch script, conda.sh must be sourced before "conda activate" works)
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate /scratch/hafiz_root/hafiz1/ksathwik/envs/audio_rag
 
 # EDIT (optional): where model weights are cached. Scratch avoids filling your home quota.
-export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+export HF_HOME=/scratch/hafiz_root/hafiz1/ksathwik/hf_cache
 
 cd experiments/figure_retrieval
 echo "node: $(hostname)  |  GPU: $(nvidia-smi --query-gpu=name --format=csv,noheader)"
