@@ -5,7 +5,7 @@ Read this first, every session. It holds the rules for working on this repo and 
 ## What this project is
 
 A RAG system over 21 audio-watermarking / speech-deepfake research papers, written from scratch in plain Python,
-plus small, honest **experiments** that measure one design choice at a time (figure retrieval, chunking).
+plus small, honest **experiments** that measure one design choice at a time (figure retrieval, a retrieval ablation ladder).
 
 It is a **learning project and a resume / portfolio piece**. Both goals shape every change:
 
@@ -25,8 +25,12 @@ It is a **learning project and a resume / portfolio piece**. Both goals shape ev
 - `experiments/figure_retrieval/`: CLIP vs SigLIP vs vision-LLM descriptions for retrieving 103 scientific figures.
   Steps: `extract_figures.py` → `describe_figures.py` (Groq vision `qwen/qwen3.8-27b`, cached) → `run_experiment.py`.
   Knobs in `settings.py`; the 38-question eval set is `questions.json` (targets written as `paper:Figure N`).
-- `experiments/chunking/`: chunking strategies benchmark. Step 0 `preprocess.py` (PDF → labelled blocks in `work/blocks.json`);
-  knobs in `settings.py`.
+- `experiments/retrieval/` (renamed from `chunking/` on 2026-12-21): ablation ladder of RAG retrieval changes.
+  `preprocess.py` (PDF → labelled blocks, `work/blocks.json`) → `questions.json` (107 gold labels: 75 paraphrase + 32 keyword,
+  verbatim evidence spans) + `check_questions.py` → `chunkers.py` / `bm25.py` (from scratch) / `retrievers.py` (dense, BM25,
+  RRF, cross-encoder) / `metrics.py` (recall, MRR, word budget, bootstrap CI, McNemar) → `run_benchmark.py` → `results/`.
+  Knobs and the config list in `settings.py`. Jobs: `preprocess.sbatch` (CPU), `run_greatlakes.sbatch` (GPU).
+  Haystack variant: 60 distractor papers listed in `distractors.csv` (`download_distractors.py`, PDFs in gitignored `distractors/`).
 
 ## Working rules
 
@@ -95,7 +99,7 @@ Scratch is not backed up and can be purged, so it must never hold the only copy 
 (all in `.gitignore`). Generated data containing the papers' text stays out of git; only scripts, settings,
 eval sets, result tables and plots go in.
 
-## Current state (2026-12-06)
+## Current state (2026-12-21)
 
 **Figure retrieval experiment**
 - [x] 103 figures extracted from 21 papers (matches the laptop run).
@@ -103,23 +107,25 @@ eval sets, result tables and plots go in.
       (200k TPD; ~2.3k tokens per figure, so ~86 figures/day). Re-run it daily; the cache resumes.
       **Do not change** the prompt, model or image settings midway, or the comparison is unfair.
 - [x] `run_greatlakes.sbatch` configured (account `hafiz1`, conda, scratch `HF_HOME`); models cached.
+- [x] 2026-12-21: env fixed (torch 2.5.1 → 2.6.0; transformers 5.26 refused older torch, so this job would have crashed).
 - [ ] At 103/103: ask the owner, submit the job, check the log. (`run_experiment.py` exits if any figure lacks a description.)
 - [ ] When `results/` exists: log it in RESULTS.md, write the Results section of the experiment README
       (tables, `results/recall_at_k.png`, honest takeaways on *semantic* vs *visual* questions), give git commands.
 
-**Chunking benchmark**
-- [x] Step 0 `preprocess.py` written and run once: 2,292 blocks from 21 papers. Findings in RESULTS.md.
-- [ ] Known preprocessing bugs (owner decided to leave them for now; fix only if they hurt the benchmark):
-      appendices after the reference list are dropped (`xattnmark`, `audioseal`); `spread_spectrum_wm` has no detected
-      headings and its references aren't cut; a few false headings ("A V", "1 K"); missed tables without vertical lines.
-- [ ] Next: gold labels (questions + one evidence sentence each, chunking-independent), then the chunkers.
-
-## Chunking benchmark plan
-
-Same style as the figure experiment, no LLM calls needed:
-fixed 250/50 (baseline) vs section-aware + recursive split vs + contextual header (paper + section) vs semantic chunking
-(percentile threshold + size cap) vs small-to-big vs late chunking (long-context embedder on GPU).
-Gold labels must be **chunking-independent**: an evidence sentence per question; a hit = a retrieved chunk contains it.
+**Retrieval benchmark** (`experiments/retrieval/`, write-up in its README)
+- [x] Preprocessing bugs fixed (appendix cut, run-in headings, false headings): 2,454 blocks, LOST 0. Tables without
+      vertical lines are still missed (rnpm shows 0 tables).
+- [x] 107 gold questions, all spans checked (106 OK, q26 BLOCKS_ONLY by design).
+- [x] 21-paper run (job 1754091): Recall@5 0.561 (live system) → 0.944 (clean + section + header + BM25 hybrid + reranker).
+      Header and BM25 are the significant cheap wins; reranker ~1 s/query on a V100; cleaning alone does nothing.
+- [x] Haystack run (+ 60 distractors, 3.3x chunks; jobs 1754533 → 1754534): full ladder 0.514 → 0.897, same +38 gain;
+      hybrid is the most robust step (-0.9 pt), dense + reranker the least (-7.5); the reranker step is no longer significant.
+- [ ] Port the winner into the live RAG (`ask.py`): preprocess blocks + section chunks + header + BM25/RRF, reranker
+      optional (it is slow on CPU; measure `bge-reranker-base` and fewer candidates first).
+- [ ] End-to-end eval (Groq tokens: ~75 × 3k ≈ one day of free quota): does the cited page contain the evidence?
+      Plus ~10 unanswerable questions for the refusal rule.
+- Ideas not done (on purpose): semantic chunking and late chunking (small-to-big already showed chunk-level tricks stop
+  mattering behind a reranker), LLM-written contextual headers (token cost), question decomposition (only 2 multi questions).
 
 ## Known issues
 

@@ -43,17 +43,20 @@ Rules:
 def format_context(chunks: list[dict]) -> str:
     """Turn the retrieved chunks into one block of text for the prompt.
 
-    Each chunk gets a label with its paper and page, so the model can cite it:
+    Each chunk gets a label with its paper and page, so the model can cite it,
+    plus its section (if known), so the model knows what the text is about:
 
-        [audioseal p.2]
+        [audioseal p.2] (section: 1. Introduction)
         AudioSeal, a method for localized speech watermarking. It jointly ...
 
-        [audioseal p.7]
+        [audioseal p.7] (section: 5.2. Robustness)
         ...
     """
     blocks = []
     for chunk in chunks:
         label = f"[{chunk['paper']} p.{chunk['page']}]"
+        if chunk.get("section"):
+            label += f" (section: {chunk['section']})"
         blocks.append(f"{label}\n{chunk['text']}")
     return "\n\n".join(blocks)  # blank line between excerpts
 
@@ -79,14 +82,22 @@ def build_messages(question: str, chunks: list[dict]) -> list[dict]:
     ]
 
 
-def generate(question: str, chunks: list[dict]) -> str:
-    """STEP 8 (GENERATE): send the prompt to the LLM on Groq and return its answer."""
-    response = client.chat.completions.create(
+def complete(question: str, chunks: list[dict]):
+    """STEP 8 (GENERATE): send the prompt to the LLM on Groq; return the full response.
+
+    The response also carries .usage (tokens used), which the end-to-end eval records.
+    """
+    return client.chat.completions.create(
         model=config.LLM_MODEL,
         messages=build_messages(question, chunks),
         temperature=config.LLM_TEMPERATURE,
         reasoning_effort=config.LLM_REASONING_EFFORT,
     )
+
+
+def generate(question: str, chunks: list[dict]) -> str:
+    """STEP 8 (GENERATE): ask the LLM and return only its answer text."""
+    response = complete(question, chunks)
     # The API can return several alternative answers ("choices"); we asked for
     # one, so take choices[0]. Its .message.content is the answer text.
     return response.choices[0].message.content
@@ -96,16 +107,16 @@ if __name__ == "__main__":
     import sys
     sys.stdout.reconfigure(encoding="utf-8")
 
-    from embedder import embed_question
-    from store import load_index, search
+    from hybrid_search import HybridSearcher
+    from store import load_index
 
-    collection = load_index()
+    searcher = HybridSearcher(load_index())
 
     for question in [
-        "where does the watermart is embedded in frequency range?",   # answer IS in the papers
-                            # answer is NOT in the papers
+        "How does AudioSeal localize the watermark in time?",       # answer IS in the papers
+        "Which GPU was used to train the 1998 perceptual masking scheme?",  # answer is NOT
     ]:
-        top_chunks = search(embed_question(question), collection)
+        top_chunks = searcher.search(question)
         messages = build_messages(question, top_chunks)
 
         print("=" * 70)

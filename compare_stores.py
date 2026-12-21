@@ -7,6 +7,11 @@ compare_stores.py  -  same questions, two vector stores: do they agree?
 Both use the same BGE vectors and the same cosine similarity, so with only
 ~175 chunks they should return the same top-5 with the same scores.
 
+This was a one-off check of the FIRST version of the RAG (page windows, dense
+search only), whose index/ was built by the earlier build_index.py. The live
+RAG now searches with hybrid_search.py; this file is kept as the record of the
+numpy-vs-Chroma comparison.
+
 Run:
     python compare_stores.py
 (needs both index/ from the old numpy build and chroma_db/ from build_index.py)

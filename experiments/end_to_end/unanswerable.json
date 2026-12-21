@@ -1,0 +1,12 @@
+[
+ {"id": "u01", "paper": "audioseal", "question": "How long does AudioSeal take to detect a watermark on a Raspberry Pi?", "absent_terms": ["raspberry"]},
+ {"id": "u02", "paper": "wavmark", "question": "How much does a commercial license for WavMark cost?", "absent_terms": ["price", "dollar", "pricing"]},
+ {"id": "u03", "paper": null, "question": "Which watermarking method does Spotify use to tag AI-generated music tracks?", "absent_terms": ["spotify"]},
+ {"id": "u04", "paper": "spread_spectrum_wm", "question": "What bit error rate does the spread-spectrum audio watermark have after playback over a Bluetooth speaker?", "absent_terms": ["bluetooth"]},
+ {"id": "u05", "paper": null, "question": "How does the EU AI Act require deepfake speech to be labelled?", "absent_terms": ["ai act"]},
+ {"id": "u06", "paper": "videoseal", "question": "How well does Video Seal watermark 3D point clouds?", "absent_terms": ["point cloud"]},
+ {"id": "u07", "paper": "xattnmark", "question": "How much energy in kWh did training XAttnMark consume?", "absent_terms": ["kwh", "energy consum", "carbon"]},
+ {"id": "u08", "paper": "melshield", "question": "Which smartphone apps have deployed MelShield?", "absent_terms": ["smartphone", "android"]},
+ {"id": "u09", "paper": "hubert_ecapa_deepfake", "question": "What detection accuracy does the HuBERT-ECAPA deepfake detector reach when deployed on an FPGA?", "absent_terms": ["fpga"]},
+ {"id": "u10", "paper": null, "question": "In which court case was an audio watermark accepted as evidence?", "absent_terms": ["court"]}
+]

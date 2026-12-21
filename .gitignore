@@ -15,5 +15,9 @@ experiments/figure_retrieval/work/
 experiments/figure_retrieval/logs/*
 !experiments/figure_retrieval/logs/.gitkeep
 
-# chunking benchmark: generated blocks/chunks contain the papers' text
-experiments/chunking/work/
+# retrieval benchmark: generated blocks/chunks/embeddings contain the papers' text,
+# distractor PDFs are copyrighted, job logs are noise
+experiments/retrieval/work/
+experiments/retrieval/distractors/
+experiments/retrieval/logs/*
+!experiments/retrieval/logs/.gitkeep

@@ -84,11 +84,40 @@ BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 EMBED_BATCH_SIZE = 32
 
 # ---------------------------------------------------------------------------
-# Step 6: RETRIEVE
+# Steps 1-2 (v2): clean blocks + section-aware chunks with a context header
 # ---------------------------------------------------------------------------
-# How many of the most similar chunks to put into the prompt.
+# The retrieval benchmark (experiments/retrieval/) measured which changes help.
+# The live RAG reuses that experiment's code, so what runs here is exactly
+# what was measured:
+#   preprocess.py  PDF -> clean, labelled blocks (no running headers, axis
+#                  labels or reference lists; sections and tables kept)
+#   chunkers.py    section-aware chunks that end at sentence ends, each with a
+#                  "Paper: <title> | Section: <section>" header for the retriever
+RETRIEVAL_EXPERIMENT_DIR = PROJECT_DIR / "experiments" / "retrieval"
+BLOCKS_FILE = RETRIEVAL_EXPERIMENT_DIR / "work" / "blocks.json"   # made by preprocess.py
+
+# ---------------------------------------------------------------------------
+# Step 6: RETRIEVE  (hybrid search, hybrid_search.py)
+# ---------------------------------------------------------------------------
+# How many chunks to put into the prompt.
 # More = more context for the LLM, but also more noise and a longer prompt.
 TOP_K = 5
+
+# Hybrid search = dense (BGE, meaning) + BM25 (exact words), merged with
+# Reciprocal Rank Fusion. Each search contributes its top HYBRID_DEPTH chunks;
+# deeper ranks add almost nothing to the fused score (1 / (60 + rank)).
+HYBRID_DEPTH = 100
+RRF_K = 60            # from the RRF paper; not tuned
+BM25_K1 = 1.5         # textbook BM25 defaults; not tuned
+BM25_B = 0.75
+
+# Optional last step: a cross-encoder reads (question, chunk) together and
+# re-orders the top RERANK_CANDIDATES. Best recall, but it runs one model pass
+# per candidate, which is slow on a CPU: see experiments/retrieval/results/rerank_cost.md.
+USE_RERANKER = False
+RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
+RERANK_CANDIDATES = 30
+RERANK_MAX_TOKENS = 512
 
 # ---------------------------------------------------------------------------
 # Step 8: GENERATE  (Groq)

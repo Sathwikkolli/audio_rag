@@ -70,7 +70,10 @@ def save_index(chunks: list[dict], vectors) -> None:
         ids=[c["id"] for c in chunks],                                  # unique key
         embeddings=vectors,                                             # from BGE
         documents=[c["text"] for c in chunks],                          # the chunk text
-        metadatas=[{"paper": c["paper"], "page": c["page"]} for c in chunks],  # filterable
+        # paper + page -> filtering and citations; section + header -> shown to the
+        # retriever (hybrid_search.py rebuilds "header + text" for BM25 from them).
+        metadatas=[{"paper": c["paper"], "page": c["page"],
+                    "section": c.get("section", ""), "header": c.get("header", "")} for c in chunks],
     )
 
     print(f"saved {collection.count()} chunks to Chroma collection "
@@ -134,6 +137,7 @@ def search(
             "id": chunk_id,
             "paper": meta["paper"],
             "page": meta["page"],
+            "section": meta.get("section", ""),
             "text": text,
             "score": 1 - distance,
         }

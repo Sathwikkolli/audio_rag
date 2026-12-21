@@ -1,0 +1,61 @@
+file,title,query,arxiv_id
+dx_2509_05835.pdf,Yours or Mine? Overwriting Attacks Against Neural Audio Watermarking,audio watermarking,2509.05835
+dx_0707_0397.pdf,Robust Audio Watermarking Against the D/A and A/D conversions,audio watermarking,0707.0397
+dx_2406_06979.pdf,AudioMarkBench: Benchmarking Robustness of Audio Watermarking,audio watermarking,2406.06979
+dx_2110_02436.pdf,A Deep Learning-based Audio-in-Image Watermarking Scheme,audio watermarking,2110.02436
+dx_1110_1209.pdf,Audio Watermarking with Error Correction,audio watermarking,1110.1209
+dx_2409_19627.pdf,IDEAW: Robust Neural Audio Watermarking with Invertible Dual-Embedding,audio watermarking,2409.19627
+dx_2509_20736.pdf,The Impact of Audio Watermarking on Audio Anti-Spoofing Countermeasures,audio watermarking,2509.20736
+dx_2601_20432.pdf,Self Voice Conversion as an Attack against Neural Audio Watermarking,audio watermarking,2601.20432
+dx_2504_10782.pdf,Deep Audio Watermarks are Shallow: Limitations of Post-Hoc Watermarking Techniques for Speech,audio watermarking,2504.10782
+dx_2606_22310.pdf,Learning to Evade: Adaptive Attacks on Audio Watermarking,audio watermarking,2606.22310
+dx_2609_25719.pdf,NeuMark: Neural Codec Resynthesis-Robust Audio Watermarking in the Codec Latent Space,audio watermarking,2609.25719
+dx_2605_30614.pdf,Audio Pirates: Black-box Audio Watermark Removal via Diffusion Priors,audio watermarking,2605.30614
+dx_2510_01968.pdf,Multi-bit Audio Watermarking,audio watermarking,2510.01968
+dx_2002_03156.pdf,A Time-Frequency Perspective on Audio Watermarking,audio watermarking,2002.03156
+dx_2611_04400.pdf,Averaging Collusion Breaks Traceability in Personalized Neural Audio Watermarking,audio watermarking,2611.04400
+dx_2505_19663.pdf,A Comprehensive Real-World Assessment of Audio Watermarking Algorithms: Will They Survive Neural Codecs?,audio watermarking,2505.19663
+dx_2408_15553.pdf,Noise-to-mask Ratio Loss for Deep Neural Network based Audio Watermarking,audio watermarking,2408.15553
+dx_2506_05891.pdf,WAKE: Watermarking Audio with Key Enrichment,audio watermarking,2506.05891
+dx_2504_05197.pdf,P2Mark: Plug-and-play Parameter-level Watermarking for Neural Speech Generation,audio watermarking,2504.05197
+dx_2610_20105.pdf,CochlearMark: Audio Watermarking via Phase Locked Auditory Nerve Representations,audio watermarking,2610.20105
+dx_2509_19812.pdf,Efficient Speech Watermarking for Speech Synthesis via Progressive Knowledge Distillation,speech watermarking,2509.19812
+dx_2107_07223.pdf,Improving Security in McAdams Coefficient-Based Speaker Anonymization by Watermarking Method,speech watermarking,2107.07223
+dx_2607_17592.pdf,SSTMark: Robust Training-Free Semantic-Level Speech Watermarking,speech watermarking,2607.17592
+dx_2203_02275.pdf,Speech watermarking: an approach for the forensic analysis of digital telephonic recordings,speech watermarking,2203.02275
+dx_2412_13917.pdf,Speech Watermarking with Discrete Intermediate Representations,speech watermarking,2412.13917
+dx_1304_6872.pdf,Security Issues In Speech Watermarking for Information Transmission,speech watermarking,1304.6872
+dx_2504_20532.pdf,TriniMark: A Robust Generative Speech Watermarking Method for Trinity-Level Traceability,speech watermarking,2504.20532
+dx_2605_08431.pdf,Latent Secret Spin: Keyed Orthogonal Rotations for Blind Speech Watermarking in Anisotropic Latent Spaces,speech watermarking,2605.08431
+dx_2601_00777.pdf,Investigating the Viability of Employing Multi-modal Large Language Models in the Context of Audio Deepfake Detection,audio deepfake detection,2601.00777
+dx_2312_09651.pdf,What to Remember: Self-Adaptive Continual Learning for Audio Deepfake Detection,audio deepfake detection,2312.09651
+dx_2509_03829.pdf,NE-PADD: Leveraging Named Entity Knowledge for Robust Partial Audio Deepfake Detection via Attention Aggregation,audio deepfake detection,2509.03829
+dx_2305_13774.pdf,ADD 2023: the Second Audio Deepfake Detection Challenge,audio deepfake detection,2305.13774
+dx_2603_09007.pdf,Gender Fairness in Audio Deepfake Detection: Performance and Disparity Analysis,audio deepfake detection,2603.09007
+dx_2509_04161.pdf,Wav2DF-TSL: Two-stage Learning with Efficient Pre-training and Hierarchical Experts Fusion for Robust Audio Deepfake Detection,audio deepfake detection,2509.04161
+dx_2412_11551.pdf,Region-Based Optimization in Continual Learning for Audio Deepfake Detection,audio deepfake detection,2412.11551
+dx_2607_09891.pdf,"What You Train Is What You Get: Gender Bias, Training Composition, and Post-Hoc Mitigation in Audio Deepfake Detection",audio deepfake detection,2607.09891
+dx_2208_01214.pdf,Audio Deepfake Detection Based on a Combination of F0 Information and Real Plus Imaginary Spectrogram Features,audio deepfake detection,2208.01214
+dx_2505_24486.pdf,Rehearsal with Auxiliary-Informed Sampling for Audio Deepfake Detection,audio deepfake detection,2505.24486
+dx_2507_01750.pdf,Generalizable Detection of Audio Deepfakes,audio deepfake detection,2507.01750
+dx_2412_09467.pdf,Audios Don't Lie: Multi-Frequency Channel Attention Mechanism for Audio Deepfake Detection,audio deepfake detection,2412.09467
+dx_2411_17349.pdf,Comparative Analysis of ASR Methods for Speech Deepfake Detection,speech deepfake,2411.17349
+dx_2509_10086.pdf,Towards Data Drift Monitoring for Speech Deepfake Detection in the context of MLOps,speech deepfake,2509.10086
+dx_2503_18032.pdf,Anomaly Detection and Localization for Speech Deepfakes via Feature Pyramid Matching,speech deepfake,2503.18032
+dx_2602_04702.pdf,Fine-Grained Frame Modeling in Multi-head Self-Attention for Speech Deepfake Detection,speech deepfake,2602.04702
+dx_2507_08626.pdf,Phoneme-Level Analysis for Person-of-Interest Speech Deepfake Detection,speech deepfake,2507.08626
+dx_2301_07829.pdf,Warning: Humans Cannot Reliably Detect Speech Deepfakes,speech deepfake,2301.07829
+dx_2409_17598.pdf,Freeze and Learn: Continual Learning with Selective Freezing for Speech Deepfake Detection,speech deepfake,2409.17598
+dx_2409_16077.pdf,Leveraging Mixture of Experts for Improved Speech Deepfake Detection,speech deepfake,2409.16077
+dx_2507_21463.pdf,SpeechFake: A Large-Scale Multilingual Speech Deepfake Dataset Incorporating Cutting-Edge Generation Methods,speech deepfake,2507.21463
+dx_2611_24993.pdf,The landscape of AI speech generation and deepfake detection,speech deepfake,2611.24993
+dx_2003_03065.pdf,Defense against adversarial attacks on spoofing countermeasures of ASV,spoofing countermeasure,2003.03065
+dx_2205_01528.pdf,Attentive activation function for improving end-to-end spoofing countermeasure systems,spoofing countermeasure,2205.01528
+dx_1910_08716.pdf,Adversarial Attacks on Spoofing Countermeasures of automatic speaker verification,spoofing countermeasure,1910.08716
+dx_2102_06332.pdf,Data Augmentation with Signal Companding for Detection of Logical Access Attacks,spoofing countermeasure,2102.06332
+dx_2210_03581.pdf,Synthetic Voice Detection and Audio Splicing Detection using SE-Res2Net-Conformer Architecture,spoofing countermeasure,2210.03581
+dx_2210_00417.pdf,"Voice Spoofing Countermeasures: Taxonomy, State-of-the-art, experimental analysis of generalizability, open challenges, and the way forward",spoofing countermeasure,2210.00417
+dx_2309_06014.pdf,Can large-scale vocoded spoofed data improve speech spoofing countermeasure with a self-supervised front end?,spoofing countermeasure,2309.06014
+dx_2009_09637.pdf,Light Convolutional Neural Network with Feature Genuinization for Detection of Synthetic Speech Attacks,spoofing countermeasure,2009.09637
+dx_2305_19953.pdf,Multi-Dataset Co-Training with Sharpness-Aware Optimization for Audio Anti-spoofing,spoofing countermeasure,2305.19953
+dx_2202_12233.pdf,Automatic speaker verification spoofing and deepfake detection using wav2vec 2.0 and data augmentation,spoofing countermeasure,2202.12233

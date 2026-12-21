@@ -7,17 +7,17 @@ Run:
 What it does:
 
     START (once)
-      ├─ import embedder      -> the BGE model loads into RAM (a few seconds)
-      └─ store.load_index()   -> opens the Chroma collection in chroma_db/
+      ├─ store.load_index()   -> opens the Chroma collection in chroma_db/
+      └─ HybridSearcher()     -> builds the BM25 keyword index from the stored chunks
+                                 (and loads the reranker, if USE_RERANKER = True)
 
     LOOP (every question you type)
-      ├─ step 5  embed_question()   question -> vector              (local, fast)
-      ├─ step 6  search()           cosine similarity -> top chunks  (local, fast)
-      ├─ step 7+8 generate()        prompt -> Groq -> answer         (API call)
+      ├─ steps 5+6 searcher.search()  dense (BGE) + BM25, fused -> top chunks  (local)
+      ├─ steps 7+8 generate()         prompt -> Groq -> answer                 (API call)
       └─ print the answer + which chunks it was based on
 
 The slow things (loading the model, reading the index) happen ONCE at startup.
-Each question after that costs one fast local embedding and one Groq call.
+Each question after that costs one local search and one Groq call.
 
 Limitation: each question is handled on its own - there is no memory of the
 previous question. So ask "How robust is AudioSeal?", not "How robust is it?".
@@ -36,7 +36,7 @@ def print_sources(top_chunks: list[dict]) -> None:
     """
     print("\nSources:")
     for chunk in top_chunks:
-        print(f"  {chunk['score']:.3f}  {chunk['paper']} p.{chunk['page']}   ({chunk['id']})")
+        print(f"  {chunk['score']:.3f}  {chunk['paper']} p.{chunk['page']}  {chunk['section'][:45]}")
 
 
 def main() -> None:
@@ -45,15 +45,16 @@ def main() -> None:
     print("Loading model and index...")
     # Imported HERE (not at the top) so the "Loading..." line is printed
     # first - importing embedder is the part that takes a few seconds.
-    from embedder import embed_question
     from generator import generate
-    from store import load_index, search
+    from hybrid_search import HybridSearcher
+    from store import load_index
 
     try:
         collection = load_index()
     except FileNotFoundError as error:
         print(error)  # "No index found. Run  python build_index.py  first."
         return
+    searcher = HybridSearcher(collection)
 
     # collection.get(include=["metadatas"]) fetches every record's metadata
     # (no vectors, no text) - just to list which papers are in the database.
@@ -76,8 +77,7 @@ def main() -> None:
             break
 
         # --- the RAG pipeline for ONE question ---------------------------
-        question_vector = embed_question(question)                   # step 5
-        top_chunks = search(question_vector, collection)             # step 6
+        top_chunks = searcher.search(question)                       # steps 5 + 6
 
         try:
             answer = generate(question, top_chunks)                  # steps 7 + 8

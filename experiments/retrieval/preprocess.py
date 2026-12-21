@@ -1,5 +1,5 @@
 """
-preprocess.py  -  STEP 0 of the chunking benchmark: PDFs -> clean, labelled blocks.
+preprocess.py  -  STEP 0 of the retrieval benchmark: PDFs -> clean, labelled blocks.
 
 Why not just use loader.py?
     loader.py glues ALL text on a page into one long string. That keeps junk
@@ -13,7 +13,8 @@ The steps (each is one function below):
     2. put the boxes in reading order (handles two-column pages)
     3. drop running headers, footers and page numbers
     4. detect section headings
-    5. cut off the reference list (but keep an appendix after it)
+    5. cut off the reference list (but keep an appendix after it, even when
+       its headings are just "A. ...", "B. ..." without the word Appendix)
     6. pull tables out as their own blocks
     7. drop text inside figures (axis labels); keep captions as own blocks
     8. fix the text (ligatures, hyphens, spaces)
@@ -24,8 +25,9 @@ Output: work/blocks.json, a list of records like
      "page": 4, "kind": "paragraph", "text": "Figure 2 illustrates ..."}
 
 Run it:
-    python preprocess.py              # all papers: summary table
-    python preprocess.py audioseal    # + print every block of one paper
+    python preprocess.py                 # all papers: summary table
+    python preprocess.py audioseal       # + print every block of one paper
+    python preprocess.py --distractors   # the distractor papers -> work/distractor_blocks.json
 """
 
 import json
@@ -45,6 +47,17 @@ CAPTION_RE = re.compile(r"^(fig\.?|figure|table)\s*[\dIVX]+", re.IGNORECASE)
 NUMBERED_HEADING_RE = re.compile(r"^(\d+(\.\d+)*\.?|[IVX]+\.|[A-H]\.)\s+[A-Z]")
 REFERENCES_RE = re.compile(r"^((\d+|[IVX]+)\.?\s*)?(references|bibliography)$", re.IGNORECASE)
 APPENDIX_RE = re.compile(r"appendix|supplementary", re.IGNORECASE)
+# A top-level appendix heading after the reference list: "A. Extended related work",
+# "C. More Results". Many papers (ICML style: audioseal, xattnmark) never write the
+# word "Appendix", so without this the whole appendix was dropped as "references".
+# Only a top-level letter counts here ("C.1. ..." is a sub-heading inside it).
+APPENDIX_LETTER_RE = re.compile(r"^[A-H]\.?\s+[A-Z]")
+# A run-in heading glued to the start of its paragraph, as older layouts print it:
+# "2. WATERMARKING USING PERCEPTUAL AUDITORY MODEL The basic idea ..." or
+# "8. REFERENCES [1] I. J. Cox ...". The PDF stores heading + paragraph as ONE
+# box, so the heading test never sees the heading alone. Group 1 = the heading:
+# a number, then ALL-CAPS words, up to the first normal word ("The") or "[1]".
+RUN_IN_HEADING_RE = re.compile(r"^(\d+\.\s+(?:[A-Z0-9\-:,&/]+\s+)+?)(?=[A-Z][a-z]|\[)")
 KNOWN_HEADINGS = {
     "abstract", "introduction", "related work", "background", "method", "methods",
     "methodology", "experiments", "experimental setup", "results", "discussion",
@@ -120,13 +133,22 @@ def read_boxes(page: fitz.Page, stats: Counter) -> list[dict]:
         if not lines:
             continue
         text = join_lines(lines)
-        boxes.append({
+        box = {
             "rect": fitz.Rect(block["bbox"]),
             "text": text,
             "size": size_chars.most_common(1)[0][0],  # the size most of its letters use
             "bold": all_bold,                         # True only if EVERY span is bold
             "kind": "caption" if CAPTION_RE.match(text) else "paragraph",
-        })
+        }
+        # Split a run-in heading off the front: two boxes at the same position
+        # (sorting is stable, so the heading stays in front of its paragraph).
+        run_in = RUN_IN_HEADING_RE.match(text)
+        # (needs a real ALL-CAPS word, so a list item "1. A model ..." is not split)
+        if (run_in and box["kind"] == "paragraph" and re.search(r"[A-Z]{3,}", run_in.group(1))
+                and word_count(run_in.group(1)) <= settings.HEADING_MAX_WORDS):
+            boxes.append({**box, "text": run_in.group(1).strip(), "run_in_heading": True})
+            box["text"] = text[run_in.end():]
+        boxes.append(box)
     return boxes
 
 
@@ -212,7 +234,9 @@ def is_heading(box: dict, body_size: float) -> bool:
     words = word_count(text)
     if box["kind"] != "paragraph" or words == 0 or words > settings.HEADING_MAX_WORDS:
         return False
-    if REFERENCES_RE.match(text):
+    if not re.search(r"[A-Za-z]{3,}", text):
+        return False   # bold math symbols like "A V" or "1 K" are not headings
+    if REFERENCES_RE.match(text) or box.get("run_in_heading"):
         return True
     name = re.sub(r"^[\dIVX.\s]+", "", text).strip().lower()   # "3. Method" -> "method"
     styled = box["bold"] or box["size"] >= body_size + 1        # bold, or bigger than body
@@ -377,8 +401,10 @@ def preprocess_paper(pdf_path: Path) -> tuple[list[dict], Counter]:
             if is_heading(item, body_size):                                     # step 4
                 if REFERENCES_RE.match(item["text"]):                           # step 5
                     in_references = True
-                elif in_references and APPENDIX_RE.search(item["text"]):
-                    in_references = False
+                elif in_references and (APPENDIX_RE.search(item["text"]) or (
+                        APPENDIX_LETTER_RE.match(item["text"])
+                        and (item["bold"] or item["size"] >= body_size + 1))):
+                    in_references = False   # an appendix starts: keep its text again
                 if not in_references:
                     section = item["text"]
                 stats["headings"] += 1
@@ -409,25 +435,34 @@ def preprocess_paper(pdf_path: Path) -> tuple[list[dict], Counter]:
 # ---------------------------------------------------------------------------
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    show_paper = sys.argv[1] if len(sys.argv) > 1 else None
+    args = sys.argv[1:]
+    distractors = "--distractors" in args
+    args = [a for a in args if a != "--distractors"]
+    show_paper = args[0] if args else None
+    pdf_dir = settings.DISTRACTOR_DIR if distractors else settings.PAPERS_DIR
+    out_file = settings.DISTRACTOR_BLOCKS_FILE if distractors else settings.BLOCKS_FILE
 
-    pdf_files = sorted(settings.PAPERS_DIR.glob("*.pdf"))
+    pdf_files = sorted(pdf_dir.glob("*.pdf"))
     if not pdf_files:
-        sys.exit(f"No PDFs found in {settings.PAPERS_DIR}")
+        sys.exit(f"No PDFs found in {pdf_dir}")
 
     all_blocks = []
     print(f"{'paper':<28}{'raw':>7}{'kept':>7}{'kept%':>7}{'sects':>6}{'tabls':>6}{'capts':>6}"
           f"{'hdr/ftr':>8}{'fig':>6}{'refs':>6}")
     for pdf_path in pdf_files:
-        blocks, s = preprocess_paper(pdf_path)
+        try:
+            blocks, s = preprocess_paper(pdf_path)
+        except Exception as error:   # a broken PDF should not stop the whole run
+            print(f"{pdf_path.stem:<28} FAILED: {error}")
+            continue
         all_blocks.extend(blocks)
         print(f"{pdf_path.stem:<28}{s['raw']:>7}{s['kept']:>7}{100 * s['kept'] / max(s['raw'], 1):>6.0f}%"
               f"{s['sections']:>6}{s['tables']:>6}{s['captions']:>6}"
               f"{s['header_footer']:>8}{s['figure_text']:>6}{s['references']:>6}")
 
     settings.WORK_DIR.mkdir(parents=True, exist_ok=True)
-    settings.BLOCKS_FILE.write_text(json.dumps(all_blocks, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"\n{len(all_blocks)} blocks from {len(pdf_files)} papers -> {settings.BLOCKS_FILE}")
+    out_file.write_text(json.dumps(all_blocks, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"\n{len(all_blocks)} blocks from {len(pdf_files)} papers -> {out_file}")
     print("columns are WORD counts; hdr/ftr, fig and refs are words dropped for that reason")
 
     # Look at one paper in detail: does it read like the paper?

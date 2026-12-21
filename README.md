@@ -26,6 +26,10 @@ Sources:
   and says *"I couldn't find that in the provided papers"* instead of guessing.
 - **Vector store, two ways**: a hand-written NumPy brute-force store and **ChromaDB (HNSW)**, with
   [a check](compare_stores.py) that both return the identical top-5 on the test questions.
+- **Retrieval ablation ladder**: [one change at a time](experiments/retrieval/) on 107 gold questions with verbatim
+  evidence spans. Recall@5 goes from **0.56 to 0.94**: a one-line context header (+13 points) and hand-written BM25 hybrid
+  search (+12) are the cheap wins, a cross-encoder reranker the expensive one (+10). Cleaning the PDF text alone changed nothing,
+  and the gains hold with 60 same-topic distractor papers mixed in (0.51 → 0.90).
 - **Multimodal experiment**: [CLIP vs SigLIP vs vision-LLM descriptions](experiments/figure_retrieval/) for retrieving
   103 scientific figures. It tests whether the popular "just use CLIP" recipe holds for research figures.
 
@@ -105,7 +109,9 @@ PDFs are not included in the repository (they're the authors' copyrighted work).
 - [x] Text RAG with citations and refusal
 - [x] ChromaDB vector store with metadata filtering
 - [x] Figure-retrieval experiment (CLIP / SigLIP / VLM descriptions)
-- [ ] Pre-processing: drop reference sections, running headers, figure-label noise
+- [x] Pre-processing: drop reference sections, running headers, figure-label noise
+- [x] Retrieval ablation: section chunks, context headers, BM25 + RRF hybrid, cross-encoder reranking
+- [ ] Use the best retrieval pipeline in `ask.py`
 - [ ] Multimodal index: figure descriptions as chunks, images passed to a vision LLM at answer time
 - [ ] Audio sources: conference talks transcribed with Whisper, cited by timestamp
 - [ ] Evaluation set for end-to-end answer quality
