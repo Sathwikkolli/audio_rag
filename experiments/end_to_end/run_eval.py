@@ -156,9 +156,13 @@ def save_cache(cache: dict) -> None:
 # Scoring (no models, no API)
 # ---------------------------------------------------------------------------
 def citations(answer: str) -> set[tuple[str, int]]:
-    """All (paper, page) pairs cited in square brackets: [audioseal p.4], [a p.1; b p.2]."""
+    """All (paper, page) pairs cited in brackets: [audioseal p.4], [a p.1; b p.2].
+
+    gpt-oss often writes citations in CJK lenticular brackets, 【audioseal p.4】,
+    even though the prompt shows square ones, so both are accepted.
+    """
     cited = set()
-    for inside in re.findall(r"\[([^\]]+)\]", answer):
+    for inside in re.findall(r"[\[\u3010]([^\]\u3011]+)[\]\u3011]", answer):
         for paper, page in CITATION_RE.findall(inside.lower()):
             cited.add((paper, int(page)))
     return cited

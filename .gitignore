@@ -21,3 +21,8 @@ experiments/retrieval/work/
 experiments/retrieval/distractors/
 experiments/retrieval/logs/*
 !experiments/retrieval/logs/.gitkeep
+
+# end-to-end eval: cached answers quote the papers, job logs are noise
+experiments/end_to_end/work/
+experiments/end_to_end/logs/*
+!experiments/end_to_end/logs/.gitkeep

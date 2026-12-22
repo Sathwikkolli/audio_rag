@@ -112,11 +112,21 @@ BM25_K1 = 1.5         # textbook BM25 defaults; not tuned
 BM25_B = 0.75
 
 # Optional last step: a cross-encoder reads (question, chunk) together and
-# re-orders the top RERANK_CANDIDATES. Best recall, but it runs one model pass
-# per candidate, which is slow on a CPU: see experiments/retrieval/results/rerank_cost.md.
+# re-orders the top RERANK_CANDIDATES. It runs one model pass per candidate,
+# so on a CPU it is slow. Measured (experiments/retrieval/results/rerank_cost.md,
+# 107 questions, 4 CPU threads):
+#
+#     reranker                      Recall@5   seconds per question (CPU)
+#     none (hybrid only)             0.841      ~0
+#     bge-reranker-base, top 10      0.879      2.8     <- the setting below
+#     bge-reranker-base, top 30      0.916      9.4
+#     bge-reranker-v2-m3, top 30     0.944     30.4     <- best; ~1 s on a GPU
+#
+# Off by default: a chat that waits 30 s per question is not worth +10 points
+# on a laptop. On a GPU, switch on and use v2-m3 with 30 candidates.
 USE_RERANKER = False
-RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
-RERANK_CANDIDATES = 30
+RERANK_MODEL = "BAAI/bge-reranker-base"
+RERANK_CANDIDATES = 10
 RERANK_MAX_TOKENS = 512
 
 # ---------------------------------------------------------------------------

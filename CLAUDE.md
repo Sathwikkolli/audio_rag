@@ -20,7 +20,12 @@ It is a **learning project and a resume / portfolio piece**. Both goals shape ev
 
 ## Layout
 
-- Root: the RAG pipeline: `config.py` → `loader.py` → `chunker.py` → `embedder.py` (BGE-base, local) → `store.py` (ChromaDB) → `generator.py` (Groq `openai/gpt-oss-120b`) → `ask.py` (chat). `build_index.py` runs indexing.
+- Root: the live RAG. Indexing: `experiments/retrieval/preprocess.py` (→ `work/blocks.json`) then `build_index.py`
+  (`chunkers.section` + `add_header` → `embedder.py` BGE-base → `store.py` ChromaDB, 869 chunks). Query: `ask.py` →
+  `hybrid_search.py` (Chroma dense top 100 + BM25 top 100, RRF; optional reranker, off by default) → `generator.py`
+  (Groq `openai/gpt-oss-120b`). The live code imports the retrieval experiment's `chunkers.py`, `bm25.py` and `rrf`
+  (no copies), so keep those modules' interfaces stable. `loader.py` + `chunker.py` are the old version, kept as the
+  benchmark's baseline; `store_numpy.py` + `compare_stores.py` are the old NumPy-vs-Chroma check.
 - [RESULTS.md](RESULTS.md): **the findings log.** Every experiment, run and notable observation gets a dated entry here.
 - `experiments/figure_retrieval/`: CLIP vs SigLIP vs vision-LLM descriptions for retrieving 103 scientific figures.
   Steps: `extract_figures.py` → `describe_figures.py` (Groq vision `qwen/qwen3.8-27b`, cached) → `run_experiment.py`.
@@ -31,6 +36,11 @@ It is a **learning project and a resume / portfolio piece**. Both goals shape ev
   RRF, cross-encoder) / `metrics.py` (recall, MRR, word budget, bootstrap CI, McNemar) → `run_benchmark.py` → `results/`.
   Knobs and the config list in `settings.py`. Jobs: `preprocess.sbatch` (CPU), `run_greatlakes.sbatch` (GPU).
   Haystack variant: 60 distractor papers listed in `distractors.csv` (`download_distractors.py`, PDFs in gitignored `distractors/`).
+  `rerank_cost.py` (+ `.sbatch`, GPU node): reranker recall on GPU, CPU time on a sample → `results/rerank_cost.md`.
+- `experiments/end_to_end/`: eval of the live RAG. `run_eval.py` asks the 107 gold questions + 10 `unanswerable.json`
+  questions (absent terms checked against the corpus at start), caches answers in `work/answers.json` (resumes after
+  Groq's daily limit; refuses to mix setups), scores citations mechanically → `results/`. Knobs in `eval_settings.py`
+  (not `settings.py`: that name would shadow the retrieval experiment's `settings` module). Job: `run_greatlakes.sbatch`.
 
 ## Working rules
 
@@ -101,34 +111,33 @@ eval sets, result tables and plots go in.
 
 ## Current state (2026-12-21)
 
-**Figure retrieval experiment**
-- [x] 103 figures extracted from 21 papers (matches the laptop run).
-- [~] `describe_figures.py`: **56/103** described. Stops on Groq's free **tokens-per-day** limit
-      (200k TPD; ~2.3k tokens per figure, so ~86 figures/day). Re-run it daily; the cache resumes.
-      **Do not change** the prompt, model or image settings midway, or the comparison is unfair.
-- [x] `run_greatlakes.sbatch` configured (account `hafiz1`, conda, scratch `HF_HOME`); models cached.
-- [x] 2026-12-21: env fixed (torch 2.5.1 → 2.6.0; transformers 5.26 refused older torch, so this job would have crashed).
-- [ ] At 103/103: ask the owner, submit the job, check the log. (`run_experiment.py` exits if any figure lacks a description.)
-- [ ] When `results/` exists: log it in RESULTS.md, write the Results section of the experiment README
-      (tables, `results/recall_at_k.png`, honest takeaways on *semantic* vs *visual* questions), give git commands.
+**Figure retrieval experiment: done.** 103/103 described; job 1778171. R@5: CLIP 0.50, SigLIP 0.76, caption 0.68,
+description 0.76, caption + description **0.92**. Written up in its README and RESULTS.md.
 
-**Retrieval benchmark** (`experiments/retrieval/`, write-up in its README)
-- [x] Preprocessing bugs fixed (appendix cut, run-in headings, false headings): 2,454 blocks, LOST 0. Tables without
-      vertical lines are still missed (rnpm shows 0 tables).
-- [x] 107 gold questions, all spans checked (106 OK, q26 BLOCKS_ONLY by design).
-- [x] 21-paper run (job 1754091): Recall@5 0.561 (live system) → 0.944 (clean + section + header + BM25 hybrid + reranker).
-      Header and BM25 are the significant cheap wins; reranker ~1 s/query on a V100; cleaning alone does nothing.
-- [x] Haystack run (+ 60 distractors, 3.3x chunks; jobs 1754533 → 1754534): full ladder 0.514 → 0.897, same +38 gain;
-      hybrid is the most robust step (-0.9 pt), dense + reranker the least (-7.5); the reranker step is no longer significant.
-- [ ] Port the winner into the live RAG (`ask.py`): preprocess blocks + section chunks + header + BM25/RRF, reranker
-      optional (it is slow on CPU; measure `bge-reranker-base` and fewer candidates first).
-- [ ] End-to-end eval (Groq tokens: ~75 × 3k ≈ one day of free quota): does the cited page contain the evidence?
-      Plus ~10 unanswerable questions for the refusal rule.
-- Ideas not done (on purpose): semantic chunking and late chunking (small-to-big already showed chunk-level tricks stop
-  mattering behind a reranker), LLM-written contextual headers (token cost), question decomposition (only 2 multi questions).
+**Retrieval benchmark: done** (`experiments/retrieval/`, write-up in its README)
+- 21 papers: Recall@5 0.561 (old live system) → 0.944 (full ladder). Haystack (+60 distractors): 0.514 → 0.897.
+- Reranker cost (job 1778832): v2-m3/top 30 = 30 s/question on 4 CPU threads; base/top 10 = 0.879 at 2.8 s.
+
+**Live RAG: upgraded** to clean blocks + section chunks + header + BM25/RRF hybrid (R@5 0.841), reranker off by default.
+`chroma_db/` built (869 chunks). `ask.py` verified with one question.
+
+**End-to-end eval: 101/117 answered** (all paraphrase + unanswerable; 16 keyword left). Groq allows 100 requests/day
+(rolling). Job 1785545 is scheduled for 2026-12-22 15:30 to finish it. Then run `python run_eval.py --report`, update the
+tables in `experiments/end_to_end/README.md` and the RESULTS.md entry (66/74 cited when retrieved, 10/10 refused so far),
+and give git commands. If the job hits the limit again, it stops cleanly: resubmit later.
+
+Ideas not done (on purpose): semantic chunking and late chunking (small-to-big already showed chunk-level tricks stop
+mattering behind a reranker), LLM-written contextual headers (token cost), question decomposition (only 2 multi questions).
+Open roadmap items: figure chunks (caption + description) in the live index; audio sources.
 
 ## Known issues
 
 - `fitz` FutureWarning from PyMuPDF: harmless.
+- **`import sentence_transformers` takes ~3 min in the scratch env** (transformers 5.x indexes its 572 model folders on
+  every import; GPFS is slow). Every job and every `ask.py` start pays it once. A job that seems stuck right after
+  start-up is probably still importing: don't cancel it before ~5 min.
+- gpt-oss writes citations as `【paper p.N】` as well as `[paper p.N]`; parse both.
+- This Claude session may run inside an `ondemand` SLURM job: then `srun` creates a step in *that* job (small
+  memory), not a new allocation. Use `sbatch` for real work.
 - Figure experiment: 19 captions had no detectable figure, and a few crops include stray text (documented under Limitations).
 - `questions.json` targets were written from captions and small previews: if a result looks odd, check that question's target figure.

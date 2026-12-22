@@ -8,6 +8,114 @@ Polished write-ups live in each experiment's README; this file is the full recor
 
 ---
 
+## 2026-12-21 · End-to-end eval of the live RAG (101/117 answered)
+
+**What we ran:** `sbatch experiments/end_to_end/run_greatlakes.sbatch` (jobs 1778834 cancelled while still importing,
+see the entry below; 1781307: index build skipped, 95 answers; 1783592: 1 answer). Live setup: hybrid (BGE + BM25, RRF),
+no reranker, top 5, `openai/gpt-oss-120b`, temperature 0, reasoning low, 869-chunk index. 107 gold questions + 10 new
+unanswerable ones (`unanswerable.json`, absent terms checked against the corpus at start). Stopped at Groq's
+**100 requests/day** limit (a rolling window, ~1 request per 14.4 min), not the token limit. The last 16 keyword
+questions are scheduled for 2026-12-22 15:30 (job 1785545).
+
+**What we saw:**
+
+| questions | n | cited evidence | retrieval miss | false refusal | uncited | evidence in top 5 |
+|---|---|---|---|---|---|---|
+| paraphrase | 75 | 53 (71%) | 16 (21%) | 0 | 6 (8%) | 59 (79%) |
+| keyword | 16 | 13 (81%) | 1 (6%) | 0 | 2 (12%) | 15 (94%) |
+| all answerable | 91 | 66 (73%) | 17 (19%) | 0 | 8 (9%) | 74 (81%) |
+
+Unanswerable: refused 10/10, no citations attached. Evidence retrieved -> cited in 66/74 (89%).
+Citations parsed 92, to a never-retrieved label 1 (a typo `[aur a p.2]` next to the correct `【aura p.2】`).
+Tokens per question: 1,698 prompt + 122 completion. Retrieval 0.10 s per question (median).
+Live hit@5 matches the benchmark's config 4 on every question (0 disagreements): HNSW changed nothing.
+
+Read by hand: the 8 "uncited" answers (q01, q08, q20, q28, q33, q43, k02, k05) are all correct and cite another
+retrieved page that states the same fact (often the body text rather than the abstract). Of the 17 retrieval misses,
+9 were refused; of the 8 answered, q69 ("32 bits per second") and q50 are correct from other passages, k11 is
+partial (4 of 9 reproduced schemes).
+
+**What it means:** the generator is reliable: it never refused when the evidence was there, refused every
+unanswerable question, and almost never cites a page it was not given. Retrieval is the remaining bottleneck: every
+real failure starts with a retrieval miss, and even then the model usually refuses rather than inventing an answer.
+The strict "cited evidence" number is a lower bound for the same reason as the benchmark's (one labelled span per question).
+
+**Next:** finish the 16 keyword questions (job 1785545) and update the tables; optional: rerun with the reranker on a
+GPU to see how many retrieval misses turn into cited answers; show page ranges in citations for chunks that cross pages.
+
+---
+
+## 2026-12-21 · Live RAG upgraded to the benchmark's winner; reranker cost on CPU
+
+**What we ran:** `sbatch experiments/retrieval/rerank_cost.sbatch` (job 1778832, V100 node, 18 min 49 s): recall on all
+107 questions on the GPU, reranking time on every 10th question (11) with 4 CPU threads. Then the live RAG was switched
+to the benchmark's pipeline: `build_index.py` now indexes `preprocess.py` blocks as `chunkers.section` + `add_header`
+chunks; new `hybrid_search.py` (Chroma dense top 100 + BM25 top 100, RRF k=60, optional cross-encoder) used by `ask.py`;
+it imports the benchmark's own `bm25.py`, `rrf` and `chunkers.py`, so no code is copied. Index built in the eval job:
+869 chunks (192 words avg, same as the benchmark), 235 s on 4 CPU threads.
+
+**What we saw:**
+
+| reranker (first stage: config 4) | R@1 | R@5 | R@5 95% CI | MRR@10 | CPU median s/q | CPU max s/q | vs v2-m3/30 (gained/lost, p) |
+|---|---|---|---|---|---|---|---|
+| none (hybrid only) | 0.505 | 0.841 | 0.77-0.91 | 0.654 | 0.00 | 0.00 | 0/11, p=0.001 |
+| v2-m3, top 30 (benchmark) | 0.729 | 0.944 | 0.90-0.98 | 0.818 | 30.42 | 35.01 | - |
+| v2-m3, top 10 | 0.701 | 0.888 | 0.82-0.94 | 0.780 | 9.27 | 9.35 | 0/6, p=0.031 |
+| base, top 30 | 0.617 | 0.916 | 0.86-0.96 | 0.753 | 9.37 | 9.46 | 0/3, p=0.250 |
+| base, top 10 | 0.617 | 0.879 | 0.81-0.93 | 0.732 | 2.78 | 2.83 | 0/7, p=0.016 |
+
+Rows 1-2 reproduce the benchmark (0.841, 0.944). A first version timed all 107 questions on 4 CPU threads (job 1777859);
+it was cancelled after 28 min still inside v2-m3/30, which is what led to the GPU-recall / CPU-sample split.
+
+**Two problems found on the way:**
+- *gpt-oss cites with CJK brackets.* A test call answered `...for speech【audioseal p.1】`, not `[audioseal p.1]` as the
+  prompt shows. A parser for square brackets only would have counted zero citations; the eval accepts both.
+- *Importing sentence-transformers takes ~3 minutes in this env* (47 s for transformers, 185 s in total; 174 s again
+  on a second run, so not a cold cache). transformers 5.x builds an index of its 572 `models/` folders on every import,
+  and the env lives on `/scratch` (GPFS). The first eval job (1778834) looked hung after the index build and was
+  cancelled; it was only importing. Every job and `ask.py` start pays this once.
+
+**What it means:** on a CPU the benchmark's reranker costs 30 s per question, so the live default is hybrid search
+without it (0.841, a +28-point Recall@5 gain over the old live system at ~zero cost). `USE_RERANKER = True` gives
+bge-reranker-base over 10 candidates (+4 points, ~3 s). Fewer candidates hurt more than a smaller model at the same
+cost (base/30 0.916 vs v2-m3/10 0.888, both ~9 s): with only 10 candidates the evidence is often not there to re-order.
+
+**Next:** the end-to-end eval of this live setup.
+
+---
+
+## 2026-12-21 · Figure retrieval: CLIP vs SigLIP vs vision-LLM descriptions
+
+**What we ran:** `python describe_figures.py` (resumed 56 -> 103/103, same prompt and model), then
+`sbatch experiments/figure_retrieval/run_greatlakes.sbatch` (job 1778171, one V100). 103 figures, 38 questions,
+each question ranked against all 103 figures.
+
+**What we saw:**
+
+| method | R@1 | R@3 | R@5 | R@10 | MRR | R@5 semantic | R@5 visual |
+|---|---|---|---|---|---|---|---|
+| caption_bge | 0.58 | 0.66 | 0.68 | 0.79 | 0.64 | 0.80 | 0.56 |
+| clip | 0.26 | 0.45 | 0.50 | 0.66 | 0.39 | 0.30 | 0.72 |
+| siglip | 0.68 | 0.76 | 0.76 | 0.79 | 0.73 | 0.60 | 0.94 |
+| vlm_bge | 0.55 | 0.68 | 0.76 | 0.87 | 0.65 | 0.55 | 1.00 |
+| vlm_caption_bge | 0.76 | 0.92 | 0.92 | 0.95 | 0.85 | 0.85 | 1.00 |
+
+Paired R@5 (gained/lost, exact McNemar): caption -> caption+description 11/2, p=0.022 (visual 8/0, p=0.008;
+semantic 3/2, p=1.0); CLIP -> SigLIP 11/1, p=0.006; SigLIP -> caption+description 7/1, p=0.07;
+description -> caption+description 7/1, p=0.07 (all gains semantic); caption -> SigLIP 10/7, p=0.63
+(SigLIP wins visual 8/1, loses semantic 2/6). Misses of the best method at R@5: s04 (rank 6), s11 (11), s17 (36),
+all pipeline/architecture diagrams.
+
+**What it means:** CLIP, the usual multimodal-RAG default, is the worst method on research figures, and its failure
+is on *semantic* questions (0.30): it sees a plot but not what it is about. SigLIP is significantly better and strong on
+visual questions, but still loses to the caption on semantic ones. Turning the figure into text (caption + a vision-LLM
+description) is best on both question types and needs no image model at query time; the price is one vision-LLM call per
+figure at indexing time. Caption and description fix each other's misses: neither alone is above 0.80.
+
+**Next:** use caption + description chunks for figures in the live index (roadmap: multimodal index).
+
+---
+
 ## 2026-12-21 · Retrieval benchmark: haystack run (21 papers + 60 distractors)
 
 **What we ran:** `python download_distractors.py` (60/60 PDFs, 106 MB, list frozen in `distractors.csv`: top arXiv
@@ -216,7 +324,8 @@ if any gold-label evidence sentence falls in the lost text.
 
 ---
 
-## Figure retrieval: CLIP vs SigLIP vs vision-LLM descriptions (in progress)
+## Figure retrieval: setup
 
-Status: 103 figures extracted; 56/103 described by the vision LLM (Groq free tier: ~86 figures/day).
-The GPU run happens once all 103 are described. Results go here.
+103 figures extracted from 21 papers (19 have at least one); 38 questions (20 semantic, 18 visual).
+Descriptions by `qwen/qwen3.8-27b` on Groq's free tier (~86 figures/day), done over two days with an
+unchanged prompt and model. Results: see the 2026-12-21 entry above.

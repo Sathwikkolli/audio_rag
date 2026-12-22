@@ -27,8 +27,10 @@ WORK_DIR = EXPERIMENT_DIR / "work"            # answers contain paper text: not 
 ANSWERS_FILE = WORK_DIR / "answers.json"      # cache: re-running resumes, never re-asks
 RESULTS_DIR = EXPERIMENT_DIR / "results"      # scores only: committed
 
-# Order of asking. Groq's free tier allows ~200k tokens/day for gpt-oss-120b,
-# about 80-100 questions, so the most important groups go first.
+# Order of asking. Groq's free tier allows 100 requests per day for gpt-oss-120b
+# (a rolling window: one request frees up every ~14.4 min), so 117 questions take
+# two days and the most important groups go first. Tokens (~1.8k per question)
+# are not the binding limit.
 STYLE_ORDER = ["paraphrase", "unanswerable", "keyword"]
 
 # The refusal sentence the system prompt (generator.py) asks for, lowercased,

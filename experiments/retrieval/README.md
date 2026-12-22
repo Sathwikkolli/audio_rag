@@ -139,6 +139,29 @@ Full tables: [results/haystack/summary.md](results/haystack/summary.md).
 4. **Structure matters more as the corpus grows**: the same hybrid + rerank retriever scores 0.757 on raw pages and
    0.897 on section chunks with headers (a 14-point gap, up from 12).
 
+## What does the reranker cost on a CPU?
+
+The live chat runs on a laptop CPU, where a cross-encoder is much slower than on the V100.
+[rerank_cost.py](rerank_cost.py) measures recall on all 107 questions (GPU) and reranking time on every 10th
+question with 4 CPU threads (same node, job 1778832). First stage: config 4 (section chunks + header, hybrid).
+Full table: [results/rerank_cost.md](results/rerank_cost.md).
+
+| reranker | R@5 | R@1 | CPU s/question | vs v2-m3 top 30 (gained/lost, p) |
+|---|---|---|---|---|
+| none (hybrid only) | 0.841 | 0.505 | ~0 | 0/11, p=0.001 |
+| bge-reranker-base, top 10 | 0.879 | 0.617 | 2.8 | 0/7, p=0.016 |
+| bge-reranker-base, top 30 | 0.916 | 0.617 | 9.4 | 0/3, p=0.25 |
+| bge-reranker-v2-m3, top 10 | 0.888 | 0.701 | 9.3 | 0/6, p=0.031 |
+| **bge-reranker-v2-m3, top 30** | **0.944** | **0.729** | **30.4** | (reference) |
+
+The benchmark's reranker costs **30 s per question on a CPU** (vs ~1.3 s on the V100): too slow for a chat.
+The cheap variants keep part of the gain (base, top 10: +4 points for ~3 s). Cutting candidates from 30 to 10 hurts
+more than the smaller model does at equal cost (base/30 and v2-m3/10 both take ~9 s; 0.916 vs 0.888), since
+10 candidates often do not contain the evidence at all. **Live default ([config.py](../../config.py)): reranker off**
+(hybrid, 0.841); `USE_RERANKER = True` switches on base/top 10, and on a GPU v2-m3/top 30 is the setting to use.
+A first attempt timed all 107 questions on the CPU and was stopped after 30 minutes inside the first model;
+hence the GPU/CPU split.
+
 ## Limitations
 
 - **One evidence span per question gives a lower bound.** Some questions are answered in several places: "How many bits
@@ -154,8 +177,8 @@ Full tables: [results/haystack/summary.md](results/haystack/summary.md).
   The paraphrase rule (avoid the paper's key wording) reduces but does not remove this.
 - The distractors make the task harder but are not adversarial: a same-topic paper rarely contains the exact
   evidence sentence, so a distractor can only push the right chunk down, never "answer" the question by itself.
-- Recall measures retrieval only. Whether the LLM then *answers* correctly and cites the right page is a separate
-  measurement (planned: citation check + unanswerable questions).
+- Recall measures retrieval only. Whether the LLM then *answers* from the right passage and cites it is measured
+  separately in [experiments/end_to_end/](../end_to_end/).
 
 ## Reproduce
 
@@ -169,6 +192,9 @@ sbatch experiments/retrieval/run_greatlakes.sbatch      # steps 2-4: all configs
 python experiments/retrieval/download_distractors.py                  # ~4 min, network only
 sbatch experiments/retrieval/preprocess.sbatch --distractors          # ~20 min CPU
 sbatch experiments/retrieval/run_greatlakes.sbatch --haystack         # -> results/haystack/ (~16 min on one V100)
+
+# reranker cost: recall on GPU, time on 4 CPU threads
+sbatch experiments/retrieval/rerank_cost.sbatch                       # -> results/rerank_cost.md (~19 min)
 ```
 
 Locally, the same steps are `python preprocess.py`, `python check_questions.py`, `python run_benchmark.py`

@@ -9,19 +9,27 @@ It answers questions about 21 papers with **page-level citations**, and comes wi
 You: How does AudioSeal localize the watermark in time?
 
 Answer:
-AudioSeal jointly trains a generator and a detector; the detector outputs a watermark
-probability for every audio sample, trained with a localization loss, which enables
-sample-level (≈1/16k s) localization [audioseal p.1][audioseal p.2].
+AudioSeal localizes the watermark by using a detector that produces a detection logit for every audio
+sample. During joint training the generator adds an additive watermark to the input, and the detector is
+trained with a localization loss so that its per-sample logits precisely indicate which portions of the
+signal contain the watermark. At inference the detector's per-time-step probabilities directly reveal the
+temporal location of the embedded watermark [audioseal p.2] [audioseal p.3].
 
 Sources:
-  0.779  audioseal p.2
-  0.768  audioseal p.2
-  0.766  audioseal p.1
+  0.016  audioseal p.2  1. Introduction
+  0.016  audioseal p.1  Abstract
+  0.016  audioseal p.2  1. Introduction
+  0.016  audioseal p.14  C.1. Computational efficiency
+  0.015  audioseal p.3  3. Method
 ```
+
+(Source scores are Reciprocal Rank Fusion scores, 1/(60 + rank) summed over the dense and BM25 rankings.)
 
 ## Highlights
 
-- **End-to-end RAG pipeline in ~900 heavily commented lines**: PDF parsing → chunking → embeddings → vector database → grounded generation with citations.
+- **End-to-end RAG pipeline, heavily commented**: PDF parsing → section-aware chunking → embeddings → vector database +
+  hand-written BM25 hybrid search → grounded generation with citations. The live system runs the exact code its
+  retrieval benchmark measured.
 - **Grounded answers**: the LLM may only use retrieved excerpts, must cite `[paper p.N]` for each claim,
   and says *"I couldn't find that in the provided papers"* instead of guessing.
 - **Vector store, two ways**: a hand-written NumPy brute-force store and **ChromaDB (HNSW)**, with
@@ -30,34 +38,40 @@ Sources:
   evidence spans. Recall@5 goes from **0.56 to 0.94**: a one-line context header (+13 points) and hand-written BM25 hybrid
   search (+12) are the cheap wins, a cross-encoder reranker the expensive one (+10). Cleaning the PDF text alone changed nothing,
   and the gains hold with 60 same-topic distractor papers mixed in (0.51 → 0.90).
+- **End-to-end eval** ([experiments/end_to_end/](experiments/end_to_end/)): when the evidence is retrieved, the answer
+  cites it in 89% of cases and never refuses wrongly; all 10 unanswerable questions are refused. The remaining
+  failures start in retrieval, and even then the model refuses more often than it guesses.
 - **Multimodal experiment**: [CLIP vs SigLIP vs vision-LLM descriptions](experiments/figure_retrieval/) for retrieving
-  103 scientific figures. It tests whether the popular "just use CLIP" recipe holds for research figures.
+  103 scientific figures. The popular "just use CLIP" recipe is the *worst* method (Recall@5 0.50); turning each figure
+  into text (caption + a vision-LLM description) is the best (**0.92**), and needs no image model at query time.
+- **Measured, not assumed, costs**: the best reranker takes 30 s per question on a CPU (1.3 s on a V100), so the
+  live default is hybrid search without it ([reranker cost](experiments/retrieval/README.md#what-does-the-reranker-cost-on-a-cpu)).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Indexing["Indexing (build_index.py, run once)"]
-        A[papers/*.pdf] --> B[loader.py<br/>PyMuPDF text per page]
-        B --> C[chunker.py<br/>250-word windows, 50 overlap]
+    subgraph Indexing["Indexing (run once)"]
+        A[papers/*.pdf] --> B[preprocess.py<br/>clean blocks: no headers,<br/>axis labels, references]
+        B --> C[chunkers.py<br/>section-aware chunks<br/>+ paper/section header]
         C --> D[embedder.py<br/>BGE-base-en-v1.5, 768-d]
         D --> E[(store.py<br/>ChromaDB, cosine HNSW)]
     end
     subgraph Query["Query (ask.py, every question)"]
-        Q[question] --> QE[embedder.py<br/>BGE + query instruction]
-        QE --> S[store.py<br/>top-5 + optional paper filter]
-        E --> S
-        S --> G[generator.py<br/>grounded prompt → Groq LLM]
+        Q[question] --> H[hybrid_search.py<br/>BGE top 100 + BM25 top 100<br/>→ RRF; optional reranker]
+        E --> H
+        H --> G[generator.py<br/>grounded prompt → Groq LLM]
         G --> R[answer + citations]
     end
 ```
 
 | Step | File | Choice | Why |
 |---|---|---|---|
-| Load | [loader.py](loader.py) | PyMuPDF, one record per page | page numbers travel with the text all the way to the citation |
-| Chunk | [chunker.py](chunker.py) | 250 words, 50 overlap, never across pages | fits BGE's 512-token limit; one page per chunk keeps citations exact |
+| Parse | [preprocess.py](experiments/retrieval/preprocess.py) | PyMuPDF blocks in reading order, labelled paragraph / table / caption with section and page | drops running headers, axis labels and reference lists (27% of the raw words) |
+| Chunk | [chunkers.py](experiments/retrieval/chunkers.py) | ~250 words, never across sections, cut at sentence ends; `Paper: <title> \| Section: <section>` header | the header alone: Recall@5 0.59 → 0.72 |
 | Embed | [embedder.py](embedder.py) | `BAAI/bge-base-en-v1.5`, local | no rate limits; the query instruction prefix improves question↔passage matching |
-| Store | [store.py](store.py) | ChromaDB, cosine, metadata `{paper, page}` | ID-linked records, metadata filtering, incremental updates |
+| Store | [store.py](store.py) | ChromaDB, cosine, metadata `{paper, page, section, header}` | ID-linked records, metadata filtering |
+| Search | [hybrid_search.py](hybrid_search.py) | dense + from-scratch [BM25](experiments/retrieval/bm25.py), Reciprocal Rank Fusion; optional cross-encoder | dense and BM25 miss *different* questions: 0.72 → 0.84 |
 | Generate | [generator.py](generator.py) | `openai/gpt-oss-120b` on Groq, temperature 0 | system rules force grounding, citations and refusal |
 | Chat | [ask.py](ask.py) | terminal loop, sources with scores | model and index load once; every answer shows its evidence |
 
@@ -78,17 +92,18 @@ flowchart LR
 
 ```
 audio-rag/
-├── config.py            all settings (chunk size, models, top-k, ...)
-├── loader.py            step 1  PDF → pages
-├── chunker.py           step 2  pages → overlapping chunks
-├── embedder.py          steps 3+5  text → vectors (BGE)
-├── store.py             steps 4+6  ChromaDB save / load / search
-├── store_numpy.py       the original brute-force store (kept for comparison)
-├── generator.py         steps 7+8  grounded prompt → LLM answer
-├── build_index.py       runs the indexing phase
+├── config.py            all settings (models, top-k, hybrid search, reranker, ...)
+├── build_index.py       indexing: clean blocks → section chunks + header → BGE → Chroma
+├── embedder.py          text → vectors (BGE)
+├── store.py             ChromaDB save / load / dense search
+├── hybrid_search.py     dense + BM25 fused with RRF, optional reranker
+├── generator.py         grounded prompt → LLM answer
 ├── ask.py               interactive chat
-├── compare_stores.py    NumPy vs Chroma: same results?
+├── loader.py, chunker.py      the first version's page loader and 250/50 windows (the benchmark's baseline)
+├── store_numpy.py, compare_stores.py   the original brute-force store and the NumPy-vs-Chroma check
 └── experiments/
+    ├── retrieval/          ablation ladder + preprocessing, chunkers and BM25 used by the live RAG
+    ├── end_to_end/         does the live RAG cite the evidence, and refuse when it should?
     └── figure_retrieval/   CLIP vs SigLIP vs VLM descriptions for scientific figures
 ```
 
@@ -98,7 +113,8 @@ audio-rag/
 pip install -r requirements.txt
 cp .env.example .env                                   # add your GROQ_API_KEY
 python experiments/figure_retrieval/download_papers.py # arXiv papers → papers/
-python build_index.py                                  # embeds every chunk (CPU is fine; GPU is faster)
+python experiments/retrieval/preprocess.py             # PDFs → clean blocks (~10 min CPU)
+python build_index.py                                  # chunks + embeds (~4 min CPU)
 python ask.py
 ```
 
@@ -111,7 +127,7 @@ PDFs are not included in the repository (they're the authors' copyrighted work).
 - [x] Figure-retrieval experiment (CLIP / SigLIP / VLM descriptions)
 - [x] Pre-processing: drop reference sections, running headers, figure-label noise
 - [x] Retrieval ablation: section chunks, context headers, BM25 + RRF hybrid, cross-encoder reranking
-- [ ] Use the best retrieval pipeline in `ask.py`
+- [x] Use the best retrieval pipeline in `ask.py` (hybrid search; reranker optional after measuring its CPU cost)
 - [ ] Multimodal index: figure descriptions as chunks, images passed to a vision LLM at answer time
 - [ ] Audio sources: conference talks transcribed with Whisper, cited by timestamp
-- [ ] Evaluation set for end-to-end answer quality
+- [x] End-to-end eval: cited evidence + refusal on unanswerable questions

@@ -1,0 +1,102 @@
+id,style,type,outcome,retrieved_rank,refused,n_cites,invented_cites,search_seconds,prompt_tokens,completion_tokens
+q01,paraphrase,context,uncited,1,False,1,0,271.252,1411,126
+q02,paraphrase,number,retrieval miss,0,True,0,0,0.331,2003,32
+q03,paraphrase,method,cited evidence,1,False,1,0,0.221,1620,121
+q04,paraphrase,definition,cited evidence,3,False,1,0,0.568,2035,134
+q05,paraphrase,method,cited evidence,1,False,1,0,1.084,1999,263
+q06,paraphrase,context,cited evidence,4,False,1,0,209.999,2099,137
+q07,paraphrase,definition,cited evidence,1,False,1,0,3.519,1784,134
+q08,paraphrase,method,uncited,5,False,1,0,4.208,1977,285
+q09,paraphrase,number,retrieval miss,0,False,1,0,3.449,1857,302
+q10,paraphrase,multi,retrieval miss,0,True,0,0,3.881,1823,51
+q11,paraphrase,context,retrieval miss,0,True,0,0,3.402,1742,27
+q12,paraphrase,number,cited evidence,2,False,2,0,3.511,1694,94
+q13,paraphrase,method,cited evidence,1,False,1,0,4.628,1868,120
+q14,paraphrase,number,retrieval miss,0,True,0,0,0.095,1373,57
+q15,paraphrase,number,cited evidence,2,False,1,0,0.143,1638,52
+q16,paraphrase,table,cited evidence,1,False,1,0,0.258,1700,164
+q17,paraphrase,context,cited evidence,1,False,1,0,0.108,1334,119
+q18,paraphrase,definition,cited evidence,1,False,1,0,0.116,1586,53
+q19,paraphrase,method,retrieval miss,0,True,0,0,0.28,1529,32
+q20,paraphrase,definition,uncited,5,False,2,1,0.201,1217,82
+q21,paraphrase,method,cited evidence,1,False,1,0,0.083,1968,100
+q22,paraphrase,number,cited evidence,2,False,1,0,0.084,1424,91
+q23,paraphrase,method,retrieval miss,0,False,2,0,0.095,1831,267
+q24,paraphrase,method,cited evidence,1,False,1,0,0.763,2235,109
+q25,paraphrase,table,retrieval miss,0,True,0,0,0.179,1564,40
+q26,paraphrase,definition,cited evidence,1,False,1,0,0.079,1219,244
+q27,paraphrase,number,cited evidence,1,False,1,0,0.645,1958,89
+q28,paraphrase,method,uncited,2,False,1,0,0.082,1697,144
+q29,paraphrase,definition,cited evidence,2,False,1,0,0.267,1353,96
+q30,paraphrase,number,cited evidence,1,False,1,0,0.231,1672,170
+q31,paraphrase,definition,cited evidence,1,False,1,0,0.189,1630,78
+q32,paraphrase,number,retrieval miss,0,True,0,0,0.86,1480,30
+q33,paraphrase,method,uncited,3,False,1,0,3.307,1218,79
+q34,paraphrase,context,cited evidence,3,False,2,0,0.094,2072,157
+q35,paraphrase,context,cited evidence,1,False,1,0,0.104,1861,117
+q36,paraphrase,method,cited evidence,2,False,1,0,0.293,1563,154
+q37,paraphrase,context,cited evidence,1,False,1,0,0.089,1464,156
+q38,paraphrase,number,retrieval miss,0,False,1,0,0.091,2023,139
+q39,paraphrase,number,cited evidence,3,False,1,0,0.169,1511,103
+q40,paraphrase,number,cited evidence,1,False,1,0,0.087,1171,42
+q41,paraphrase,definition,cited evidence,1,False,1,0,0.083,1284,79
+q42,paraphrase,multi,cited evidence,2,False,1,0,0.104,1666,132
+q43,paraphrase,number,uncited,1,False,1,0,0.085,1813,132
+q44,paraphrase,context,cited evidence,1,False,1,0,0.084,1729,134
+q45,paraphrase,method,cited evidence,2,False,1,0,0.218,1715,125
+q46,paraphrase,method,cited evidence,1,False,1,0,0.194,1710,102
+q47,paraphrase,number,cited evidence,1,False,1,0,3.362,1426,75
+q48,paraphrase,context,cited evidence,1,False,1,0,3.326,1449,44
+q49,paraphrase,number,cited evidence,2,False,2,0,3.344,1806,224
+q50,paraphrase,context,retrieval miss,0,False,1,0,0.085,1839,138
+q51,paraphrase,definition,cited evidence,1,False,1,0,0.085,1802,111
+q52,paraphrase,number,retrieval miss,0,True,0,0,0.088,1994,29
+q53,paraphrase,method,cited evidence,5,False,1,0,0.085,1596,96
+q54,paraphrase,method,cited evidence,1,False,1,0,0.095,1773,79
+q55,paraphrase,number,retrieval miss,0,False,1,0,0.09,1239,285
+q56,paraphrase,context,cited evidence,1,False,1,0,0.088,1709,110
+q57,paraphrase,table,retrieval miss,0,True,0,0,0.47,1413,49
+q58,paraphrase,number,cited evidence,5,False,2,0,0.194,1735,287
+q59,paraphrase,method,cited evidence,1,False,1,0,0.136,2013,133
+q60,paraphrase,definition,cited evidence,1,False,2,0,0.084,1841,335
+q61,paraphrase,number,cited evidence,1,False,1,0,0.091,1014,65
+q62,paraphrase,method,cited evidence,1,False,1,0,0.083,1631,129
+q63,paraphrase,context,cited evidence,2,False,1,0,0.083,1598,101
+q64,paraphrase,number,cited evidence,2,False,1,0,0.085,2627,114
+q65,paraphrase,method,cited evidence,1,False,1,0,0.084,1081,91
+q66,paraphrase,definition,cited evidence,2,False,1,0,0.085,1560,177
+q67,paraphrase,context,cited evidence,1,False,1,0,0.124,1870,200
+q68,paraphrase,context,cited evidence,1,False,1,0,0.085,1268,67
+q69,paraphrase,number,retrieval miss,0,False,1,0,0.081,1780,89
+q70,paraphrase,context,cited evidence,3,False,1,0,0.083,1773,98
+q71,paraphrase,number,cited evidence,1,False,1,0,0.086,1535,97
+q72,paraphrase,number,cited evidence,2,False,1,0,0.098,1767,93
+q73,paraphrase,number,cited evidence,3,False,1,0,0.083,1796,102
+q74,paraphrase,number,cited evidence,1,False,1,0,0.101,2052,123
+q75,paraphrase,method,retrieval miss,0,False,1,0,0.082,1493,94
+u01,unanswerable,,refused,,True,0,0,0.084,1385,31
+u02,unanswerable,,refused,,True,0,0,0.079,1767,27
+u03,unanswerable,,refused,,True,0,0,0.082,1815,31
+u04,unanswerable,,refused,,True,0,0,0.278,1703,32
+u05,unanswerable,,refused,,True,0,0,0.084,1384,25
+u06,unanswerable,,refused,,True,0,0,0.081,1807,41
+u07,unanswerable,,refused,,True,0,0,0.08,1679,27
+u08,unanswerable,,refused,,True,0,0,0.078,1105,25
+u09,unanswerable,,refused,,True,0,0,0.082,1669,30
+u10,unanswerable,,refused,,True,0,0,0.088,1637,37
+k01,keyword,number,cited evidence,1,False,1,0,0.082,2484,79
+k02,keyword,method,uncited,2,False,1,0,0.083,1925,178
+k03,keyword,number,cited evidence,1,False,1,0,3.206,2053,105
+k04,keyword,method,cited evidence,1,False,1,0,3.239,1794,98
+k05,keyword,number,uncited,3,False,1,0,3.321,1925,128
+k06,keyword,method,cited evidence,2,False,1,0,3.251,1890,66
+k07,keyword,definition,cited evidence,2,False,1,0,2.99,1672,139
+k08,keyword,number,cited evidence,2,False,2,0,0.131,1869,249
+k09,keyword,method,cited evidence,2,False,2,0,0.09,1474,295
+k10,keyword,number,cited evidence,1,False,1,0,0.084,1900,86
+k11,keyword,definition,retrieval miss,0,False,1,0,0.091,2226,170
+k12,keyword,number,cited evidence,2,False,1,0,0.087,1994,132
+k13,keyword,number,cited evidence,2,False,1,0,0.088,1977,150
+k14,keyword,number,cited evidence,2,False,1,0,0.088,1910,771
+k15,keyword,definition,cited evidence,1,False,1,0,0.105,1813,94
+k16,keyword,method,cited evidence,2,False,2,0,173.69,1016,129

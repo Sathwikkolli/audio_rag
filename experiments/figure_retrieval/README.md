@@ -69,10 +69,38 @@ which keeps the comparison fair.
 
 ## Results
 
-> Filled in by `run_experiment.py` → [results/results.md](results/results.md) and `results/recall_at_k.png`.
+Run on Great Lakes (one V100, job 1778171, 2026-12-21). Full tables: [results/results.md](results/results.md).
 
-<!-- After the Great Lakes run, paste the "all / semantic / visual" tables from results/results.md here,
-     add ![chart](results/recall_at_k.png), and write 3-4 sentences of takeaways. -->
+![Recall@k per method](results/recall_at_k.png)
+
+| method | R@1 | R@5 | MRR | R@5 semantic (20) | R@5 visual (18) |
+|---|---|---|---|---|---|
+| `caption_bge` (caption only) | 0.58 | 0.68 | 0.64 | **0.80** | 0.56 |
+| `clip` (pixels) | 0.26 | 0.50 | 0.39 | 0.30 | 0.72 |
+| `siglip` (pixels) | 0.68 | 0.76 | 0.73 | 0.60 | 0.94 |
+| `vlm_bge` (description) | 0.55 | 0.76 | 0.65 | 0.55 | **1.00** |
+| `vlm_caption_bge` (caption + description) | **0.76** | **0.92** | **0.85** | **0.85** | **1.00** |
+
+Paired tests on Recall@5 (exact McNemar, questions gained / lost):
+caption → caption + description **11/2, p=0.02** (all 8 gains on visual questions: p=0.008);
+CLIP → SigLIP **11/1, p=0.006**; SigLIP → caption + description 7/1, p=0.07.
+
+**Takeaways**
+
+1. **"Just use CLIP" fails on research figures.** CLIP is the weakest method (R@5 0.50) and finds only 6 of 20
+   semantic questions in its top 5. It sees a block diagram or a plot but cannot read what the figure is *about*.
+2. **SigLIP is a much better image encoder** (0.76, significantly above CLIP). On visual questions it reaches 0.94, since
+   it can match legend entries and block names. On semantic questions it is still below the caption-only baseline (0.60 vs 0.80).
+3. **Text wins: caption + a vision-LLM description is the best method** (R@5 0.92, R@1 0.76). The caption carries
+   what the figure is about, and the description carries what is *in* it, so each fixes the other's misses.
+   It is also the cheapest at query time (one BGE text vector per figure, no image model).
+4. **The cost is moved to indexing:** one vision-LLM call per figure (~2.3k tokens; 103 figures took two days of
+   Groq's free quota). The description alone (`vlm_bge`) is perfect on visual questions but weak on semantic ones (0.55),
+   so the caption must stay in.
+
+The 3 remaining misses of the best method are architecture and pipeline diagrams (s04, s11, s17) whose questions
+describe a *process*, while the description lists the boxes. With 38 questions, the gaps between SigLIP, the description
+alone and caption + description are suggestive, not significant; the CLIP gap and the caption → caption + description gain are.
 
 ## Reproduce
 
