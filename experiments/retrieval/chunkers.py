@@ -142,14 +142,17 @@ def section(blocks: list[dict], max_words: int = settings.CHUNK_WORDS,
             else:
                 runs.append([b])
         for s, run in enumerate(runs):
-            units, unit_pages = [], []
+            units, unit_pages, unit_end_pages = [], [], []
             for b in run:
                 for u in split_units(b, max_words):
                     units.append(u)
                     unit_pages.append(b["page"])
+                    unit_end_pages.append(b["page_end"])
             for i, text in enumerate(pack(units, max_words, overlap_words)):
+                page = page_of(text, units, unit_pages)
                 chunks.append({"id": f"{paper}_s{s}_c{i}", "paper": paper,
-                               "page": page_of(text, units, unit_pages),
+                               "page": page,
+                               "page_end": end_page_of(text, units, unit_end_pages, page),
                                "section": run[0]["section"], "text": text, "embed_text": text})
     return chunks
 
@@ -160,6 +163,15 @@ def page_of(text: str, units: list[str], unit_pages: list[int]) -> int:
         if text.startswith(unit):
             return page
     return unit_pages[0]
+
+
+def end_page_of(text: str, units: list[str], unit_end_pages: list[int], first_page: int) -> int:
+    """Page of the last unit of a chunk: a chunk that runs over a page break is
+    cited as "p.10-11", because the quoted sentence may be on either page."""
+    for unit, page in zip(units, unit_end_pages):
+        if page >= first_page and text.endswith(unit):
+            return page
+    return first_page
 
 
 # ---------------------------------------------------------------------------

@@ -57,6 +57,7 @@ class HybridSearcher:
         records = collection.get(include=["documents", "metadatas"])
         self.chunks = [
             {"id": chunk_id, "paper": meta["paper"], "page": meta["page"],
+             "page_end": meta.get("page_end", meta["page"]),   # missing in an index built before page ranges
              "section": meta.get("section", ""), "header": meta.get("header", ""), "text": text}
             for chunk_id, text, meta in zip(records["ids"], records["documents"], records["metadatas"])
         ]

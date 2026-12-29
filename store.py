@@ -72,7 +72,8 @@ def save_index(chunks: list[dict], vectors) -> None:
         documents=[c["text"] for c in chunks],                          # the chunk text
         # paper + page -> filtering and citations; section + header -> shown to the
         # retriever (hybrid_search.py rebuilds "header + text" for BM25 from them).
-        metadatas=[{"paper": c["paper"], "page": c["page"],
+        # page_end: the last page, for chunks that run over a page break.
+        metadatas=[{"paper": c["paper"], "page": c["page"], "page_end": c.get("page_end", c["page"]),
                     "section": c.get("section", ""), "header": c.get("header", "")} for c in chunks],
     )
 
