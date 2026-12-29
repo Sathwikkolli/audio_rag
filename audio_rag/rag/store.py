@@ -24,13 +24,13 @@ What changed vs the numpy version:
 What did NOT change: the vectors themselves come from BGE (embedder.py).
 Chroma never embeds anything here - it only stores and searches.
 
-Run this file directly for a demo (needs the index: python build_index.py):
-    python store.py
+Run this file directly for a demo (needs the index: python -m audio_rag.rag.build_index):
+    python -m audio_rag.rag.store
 """
 
 import chromadb
 
-import config
+from audio_rag import config
 
 
 def get_client() -> chromadb.PersistentClient:
@@ -86,7 +86,7 @@ def load_index() -> chromadb.Collection:
     client = get_client()
 
     if config.COLLECTION_NAME not in [c.name for c in client.list_collections()]:
-        raise FileNotFoundError("No index found. Run  python build_index.py  first.")
+        raise FileNotFoundError("No index found. Run  python -m audio_rag.rag.build_index  first.")
 
     # embedding_function=None again: we always pass our own BGE vectors.
     collection = client.get_collection(config.COLLECTION_NAME, embedding_function=None)
@@ -97,7 +97,7 @@ def load_index() -> chromadb.Collection:
     if built_with != config.EMBED_MODEL:
         raise ValueError(
             f"Index was built with {built_with!r} but config says "
-            f"{config.EMBED_MODEL!r}. Re-run  python build_index.py"
+            f"{config.EMBED_MODEL!r}. Re-run  python -m audio_rag.rag.build_index"
         )
 
     return collection
@@ -150,7 +150,7 @@ if __name__ == "__main__":
     import sys
     sys.stdout.reconfigure(encoding="utf-8")
 
-    from embedder import embed_question
+    from audio_rag.rag.embedder import embed_question
 
     collection = load_index()
     print(f"collection '{collection.name}': {collection.count()} chunks, "

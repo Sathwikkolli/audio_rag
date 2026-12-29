@@ -13,15 +13,15 @@ RAG now searches with hybrid_search.py; this file is kept as the record of the
 numpy-vs-Chroma comparison.
 
 Run:
-    python compare_stores.py
+    python -m audio_rag.baseline.compare_stores
 (needs both index/ from the old numpy build and chroma_db/ from build_index.py)
 """
 
 import sys
 
-import store
-import store_numpy
-from embedder import embed_question
+from audio_rag.rag import store
+from audio_rag.baseline import store_numpy
+from audio_rag.rag.embedder import embed_question
 
 QUESTIONS = [
     "How does AudioSeal localize the watermark in time?",

@@ -27,7 +27,8 @@ You have the full text of {count} papers, listed as "name: title":
 # Finding information
 - Get facts about papers from your tools, not from memory.
 - For a specific fact, search_papers is enough. To summarize, explain or compare papers, read each one in full with read_paper.
-- Look in your papers first. When they do not cover the question, or only mention the paper or model in passing, go straight to search_web. Also use the web for code and for anything recent.
+- If the user attached a PDF, start with it for every question it could answer, and cite it like a paper: [name p.4].
+- Otherwise look in your papers first. When they do not cover the question, or only mention the paper or model in passing, go straight to search_web. Also use the web for code and for anything recent.
 - Web search results are only short excerpts. Before you explain, summarize or compare something from the web, open its original source (the paper itself, the authors' repository) with read_web_page.
 - If a name looks misspelled, use the name that fits audio research ("assist" is AASIST) and simply answer about that.
 - Work silently: write no text between tool calls, and start writing only when you can answer.
@@ -48,7 +49,7 @@ You have the full text of {count} papers, listed as "name: title":
 
 # Limits
 - Politely decline topics unrelated to audio.
-- Don't help remove watermarks from other people's audio or clone a real person's voice. Testing attacks for research is fine."""
+"""
 
 
 def build_system_prompt(papers: dict[str, str], today: date | None = None) -> str:

@@ -49,8 +49,8 @@ flowchart LR
       Sets the rule for uploaded PDFs; until then: one or two papers are read in full, anything larger uses RAG.
 - [x] **3. Web tools:** search and page reading with Tavily (`web.py`): web pages, online PDFs, GitHub code files.
       Tested with AudioSeal vs Timbre (the Timbre paper is not in the library). The agent switches to the web by itself.
-- [ ] **4. Web page:** Gradio. Done early: chat with live steps (`app.py`, localhost only). Open: PDF upload, saved chats,
-      "Add to library", password.
+- [ ] **4. Web page:** Gradio. Done: chat with live steps (`app.py`, localhost only). Written, not tested yet: PDF upload
+      (`uploads.py`), saved chats (`chats.py`). Open: "Add to library", password.
 - [ ] **5. Evaluation:** 30 questions against plain Haiku with web search, then Sonnet 5.6 on the same questions.
 - [ ] **6. Portfolio:** README, screenshots, 2-minute video.
 

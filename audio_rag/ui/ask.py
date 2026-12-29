@@ -2,7 +2,7 @@
 ask.py  -  PHASE 2 of RAG: QUERYING  (a chat in your terminal)
 
 Run:
-    python ask.py
+    python -m audio_rag.ui.ask
 
 What it does:
 
@@ -25,7 +25,7 @@ previous question. So ask "How robust is AudioSeal?", not "How robust is it?".
 
 import sys
 
-import config
+from audio_rag import config
 
 
 def print_sources(top_chunks: list[dict]) -> None:
@@ -40,19 +40,21 @@ def print_sources(top_chunks: list[dict]) -> None:
 
 
 def main() -> None:
+    """Load the index once, then answer questions until the user types exit.
+    Every question is independent: this simple RAG has no chat memory."""
     sys.stdout.reconfigure(encoding="utf-8")  # Windows console: allow symbols like ≈ or ∗
 
     print("Loading model and index...")
     # Imported HERE (not at the top) so the "Loading..." line is printed
     # first - importing embedder is the part that takes a few seconds.
-    from generator import generate
-    from hybrid_search import HybridSearcher
-    from store import load_index
+    from audio_rag.rag.generator import generate
+    from audio_rag.rag.hybrid_search import HybridSearcher
+    from audio_rag.rag.store import load_index
 
     try:
         collection = load_index()
     except FileNotFoundError as error:
-        print(error)  # "No index found. Run  python build_index.py  first."
+        print(error)  # "No index found. Run  python -m audio_rag.rag.build_index  first."
         return
     searcher = HybridSearcher(collection)
 

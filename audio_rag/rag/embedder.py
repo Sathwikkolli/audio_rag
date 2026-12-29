@@ -26,10 +26,10 @@ Why is ONE file used for both step 3 and step 5?
     can't be compared. Putting both in one file makes that hard to get wrong.
 
 Run this file directly for a small demo:
-    python embedder.py
+    python -m audio_rag.rag.embedder
 """
 
-import config  # import FIRST: it sets HF_HOME before sentence_transformers loads
+from audio_rag import config  # import FIRST: it sets HF_HOME before sentence_transformers loads
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
@@ -78,8 +78,8 @@ if __name__ == "__main__":
     import sys
     sys.stdout.reconfigure(encoding="utf-8")
 
-    from chunker import chunk_pages
-    from loader import load_all_papers
+    from audio_rag.baseline.chunker import chunk_pages
+    from audio_rag.rag.loader import load_all_papers
 
     chunks = chunk_pages(load_all_papers())
 

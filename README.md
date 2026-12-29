@@ -26,7 +26,7 @@ Sources:
 (Source scores are Reciprocal Rank Fusion scores, 1/(60 + rank) summed over the dense and BM25 rankings.)
 
 **In progress:** a [research agent](PLAN.md) on top of this library. Claude decides whether to search, read whole papers or go to the web,
-follow-up questions work, and opinion is kept apart from cited facts. Try it with `python app.py` (web page) or `python chat.py`
+follow-up questions work, and opinion is kept apart from cited facts. Try it with `python -m audio_rag.ui.app` (web page) or `python -m audio_rag.ui.chat`
 (terminal).
 
 ## Highlights
@@ -37,7 +37,7 @@ follow-up questions work, and opinion is kept apart from cited facts. Try it wit
 - **Grounded answers**: the LLM may only use retrieved excerpts, must cite `[paper p.N]` for each claim,
   and says *"I couldn't find that in the provided papers"* instead of guessing.
 - **Vector store, two ways**: a hand-written NumPy brute-force store and **ChromaDB (HNSW)**, with
-  [a check](compare_stores.py) that both return the identical top-5 on the test questions.
+  [a check](audio_rag/baseline/compare_stores.py) that both return the identical top-5 on the test questions.
 - **Retrieval ablation ladder**: [one change at a time](experiments/retrieval/) on 107 gold questions with verbatim
   evidence spans. Recall@5 goes from **0.56 to 0.94**: a one-line context header (+13 points) and hand-written BM25 hybrid
   search (+12) are the cheap wins, a cross-encoder reranker the expensive one (+10). Cleaning the PDF text alone changed nothing,
@@ -73,11 +73,11 @@ flowchart LR
 |---|---|---|---|
 | Parse | [preprocess.py](experiments/retrieval/preprocess.py) | PyMuPDF blocks in reading order, labelled paragraph / table / caption with section and page | drops running headers, axis labels and reference lists (27% of the raw words) |
 | Chunk | [chunkers.py](experiments/retrieval/chunkers.py) | ~250 words, never across sections, cut at sentence ends; `Paper: <title> \| Section: <section>` header | the header alone: Recall@5 0.59 → 0.72 |
-| Embed | [embedder.py](embedder.py) | `BAAI/bge-base-en-v1.5`, local | no rate limits; the query instruction prefix improves question↔passage matching |
-| Store | [store.py](store.py) | ChromaDB, cosine, metadata `{paper, page, section, header}` | ID-linked records, metadata filtering |
-| Search | [hybrid_search.py](hybrid_search.py) | dense + from-scratch [BM25](experiments/retrieval/bm25.py), Reciprocal Rank Fusion; optional cross-encoder | dense and BM25 miss *different* questions: 0.72 → 0.84 |
-| Generate | [generator.py](generator.py) | `openai/gpt-oss-120b` on Groq, temperature 0 | system rules force grounding, citations and refusal |
-| Chat | [ask.py](ask.py) | terminal loop, sources with scores | model and index load once; every answer shows its evidence |
+| Embed | [embedder.py](audio_rag/rag/embedder.py) | `BAAI/bge-base-en-v1.5`, local | no rate limits; the query instruction prefix improves question↔passage matching |
+| Store | [store.py](audio_rag/rag/store.py) | ChromaDB, cosine, metadata `{paper, page, section, header}` | ID-linked records, metadata filtering |
+| Search | [hybrid_search.py](audio_rag/rag/hybrid_search.py) | dense + from-scratch [BM25](experiments/retrieval/bm25.py), Reciprocal Rank Fusion; optional cross-encoder | dense and BM25 miss *different* questions: 0.72 → 0.84 |
+| Generate | [generator.py](audio_rag/rag/generator.py) | `openai/gpt-oss-120b` on Groq, temperature 0 | system rules force grounding, citations and refusal |
+| Chat | [ask.py](audio_rag/ui/ask.py) | terminal loop, sources with scores | model and index load once; every answer shows its evidence |
 
 ## Engineering notes (what broke, and what it taught)
 
@@ -96,26 +96,21 @@ flowchart LR
 
 ```
 audio-rag/
-├── config.py            all settings (models, top-k, hybrid search, reranker, ...)
-├── build_index.py       indexing: clean blocks → section chunks + header → BGE → Chroma
-├── embedder.py          text → vectors (BGE)
-├── store.py             ChromaDB save / load / dense search
-├── hybrid_search.py     dense + BM25 fused with RRF, optional reranker
-├── generator.py         grounded prompt → LLM answer
-├── ask.py               interactive chat (one search, one answer)
-├── agent.py             the research agent's loop: Claude picks a tool, we run it, repeat
-├── tools.py, prompts.py what the agent can do, and its instructions
-├── web.py               web search and page reading (Tavily)
-├── app.py, chat.py      talk to the agent on a web page (look: style.css), or in the terminal
-├── check_access.py      tests the API key and internet access on a new machine
-├── tests/               agent tests with a fake API (free, instant)
-├── loader.py, chunker.py      the first version's page loader and 250/50 windows (the benchmark's baseline)
-├── store_numpy.py, compare_stores.py   the original brute-force store and the NumPy-vs-Chroma check
-└── experiments/
-    ├── retrieval/          ablation ladder + preprocessing, chunkers and BM25 used by the live RAG
-    ├── end_to_end/         does the live RAG cite the evidence, and refuse when it should?
-    └── figure_retrieval/   CLIP vs SigLIP vs VLM descriptions for scientific figures
+├── audio_rag/          the program
+│   ├── config.py       all settings
+│   ├── ui/             web page and terminal programs
+│   ├── agent/          research agent: loop, tools, web search, PDF upload, saved chats
+│   ├── rag/            paper library: load, embed, store, hybrid search, answer
+│   └── baseline/       the first version, which the benchmarks compare against
+├── experiments/
+│   ├── retrieval/          ablation ladder + preprocessing, chunkers and BM25 used by the live RAG
+│   ├── end_to_end/         does the live RAG cite the evidence, and refuse when it should?
+│   └── figure_retrieval/   CLIP vs SigLIP vs VLM descriptions for scientific figures
+├── tests/              agent tests with a fake API (free, instant)
+└── docs/               code guide
 ```
+
+The [code guide](docs/CODE_GUIDE.md) shows the flow of one question through the code and where each feature lives.
 
 ## Quickstart
 
@@ -124,9 +119,9 @@ pip install -r requirements.txt
 cp .env.example .env                                   # add your GROQ_API_KEY (ask.py) and ANTHROPIC_API_KEY + TAVILY_API_KEY (app.py, chat.py)
 python experiments/figure_retrieval/download_papers.py # arXiv papers → papers/
 python experiments/retrieval/preprocess.py             # PDFs → clean blocks (~10 min CPU)
-python build_index.py                                  # chunks + embeds (~4 min CPU)
-python ask.py                                          # the RAG
-python app.py                                          # the research agent, at http://localhost:7860
+python -m audio_rag.rag.build_index                    # chunks + embeds (~4 min CPU)
+python -m audio_rag.ui.ask                             # the RAG
+python -m audio_rag.ui.app                             # the research agent, at http://localhost:7860
 ```
 
 PDFs are not included in the repository (they're the authors' copyrighted work). [papers.csv](experiments/figure_retrieval/papers.csv) lists the corpus.

@@ -27,6 +27,9 @@ experiments/end_to_end/work/
 experiments/end_to_end/logs/*
 !experiments/end_to_end/logs/.gitkeep
 
+# saved chats of the research agent (they contain text from papers) and attached PDFs
+chats/
+
 # local Python environment and editor settings
 .venv/
 .claude/

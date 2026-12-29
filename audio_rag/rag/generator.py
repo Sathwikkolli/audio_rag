@@ -13,13 +13,13 @@ comes from the chunks we paste into the prompt. So the prompt has two jobs:
     1. GIVE the model the right text  (the retrieved chunks)
     2. CONSTRAIN the model to use ONLY that text, and to cite it
 
-Run this file directly for a demo (needs the index: python build_index.py):
-    python generator.py
+Run this file directly for a demo (needs the index: python -m audio_rag.rag.build_index):
+    python -m audio_rag.rag.generator
 """
 
 from groq import Groq
 
-import config
+from audio_rag import config
 
 # Create the API client ONCE and reuse it.
 client = Groq(api_key=config.GROQ_API_KEY)
@@ -107,8 +107,8 @@ if __name__ == "__main__":
     import sys
     sys.stdout.reconfigure(encoding="utf-8")
 
-    from hybrid_search import HybridSearcher
-    from store import load_index
+    from audio_rag.rag.hybrid_search import HybridSearcher
+    from audio_rag.rag.store import load_index
 
     searcher = HybridSearcher(load_index())
 

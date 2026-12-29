@@ -1,8 +1,8 @@
 """
 chat.py  -  talk to the research agent in the terminal
 
-Run (needs the index: python build_index.py, and ANTHROPIC_API_KEY in .env):
-    python chat.py
+Run (needs the index: python -m audio_rag.rag.build_index, and ANTHROPIC_API_KEY in .env):
+    python -m audio_rag.ui.chat
 
 Type a question, 'new' for a fresh conversation, 'exit' to quit.
 Follow-up questions work: the agent sees the whole conversation.
@@ -29,17 +29,19 @@ def show(event: dict) -> None:
 
 
 def main() -> None:
+    """Load the index once, then chat until the user types exit. Unlike ask.py, one Agent
+    lives through the whole chat, so follow-up questions work."""
     sys.stdout.reconfigure(encoding="utf-8")
 
     print("Loading model and index (can take a few minutes on Great Lakes)...", flush=True)
     # Imported here so the line above is printed first: these imports are the slow part.
     import anthropic
 
-    import config
-    import embedder  # noqa: F401  loads BGE now instead of during the first question
-    from agent import Agent, AgentStopped
-    from hybrid_search import HybridSearcher
-    from store import load_index
+    from audio_rag import config
+    from audio_rag.rag import embedder  # noqa: F401  loads BGE now instead of during the first question
+    from audio_rag.agent.agent import Agent, AgentStopped
+    from audio_rag.rag.hybrid_search import HybridSearcher
+    from audio_rag.rag.store import load_index
 
     try:
         searcher = HybridSearcher(load_index())

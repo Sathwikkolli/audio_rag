@@ -28,7 +28,7 @@ from collections import Counter, defaultdict
 import settings
 
 sys.path.insert(0, str(settings.REPO_DIR))   # to import loader.py from the repo root
-import loader  # noqa: E402
+from audio_rag.rag import loader  # noqa: E402
 
 
 def normalize(text: str) -> str:

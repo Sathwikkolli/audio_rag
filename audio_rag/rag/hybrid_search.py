@@ -31,25 +31,26 @@ have to be put on the same scale.
 The BM25 and RRF code is imported from the benchmark itself, so the live system
 runs exactly what was measured.
 
-Run this file directly for a demo (needs the index: python build_index.py):
-    python hybrid_search.py
+Run this file directly for a demo (needs the index: python -m audio_rag.rag.build_index):
+    python -m audio_rag.rag.hybrid_search
 """
 
 import sys
 
-import config
+from audio_rag import config
 
 sys.path.append(str(config.RETRIEVAL_EXPERIMENT_DIR))   # the benchmark's bm25.py and retrievers.py
 from bm25 import BM25  # noqa: E402
 from retrievers import rrf  # noqa: E402
 
-import store  # noqa: E402
+from audio_rag.rag import store  # noqa: E402
 
 
 class HybridSearcher:
     """Build once (at startup), then call .search(question) for every question."""
 
     def __init__(self, collection):
+        """Load all chunks into memory and prepare BM25 (and the reranker, if switched on)."""
         self.collection = collection
 
         # BM25 needs every chunk's words in memory. Chroma already has them:
@@ -74,7 +75,7 @@ class HybridSearcher:
 
     def search(self, question: str, top_k: int = config.TOP_K, paper: str | None = None) -> list[dict]:
         """The top_k chunks for a question, best first. paper: search only that paper."""
-        from embedder import embed_question   # imported late: loading BGE takes a few seconds
+        from audio_rag.rag.embedder import embed_question   # imported late: loading BGE takes a few seconds
 
         # 1. Dense: Chroma's nearest neighbours by meaning.
         dense = store.search(embed_question(question), self.collection,

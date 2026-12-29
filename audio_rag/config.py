@@ -17,10 +17,10 @@ from dotenv import load_dotenv
 # ---------------------------------------------------------------------------
 # API keys
 # ---------------------------------------------------------------------------
-# load_dotenv() reads the .env file next to this script and puts its lines
+# load_dotenv() reads the .env file in the repo folder and puts its lines
 # (GROQ_API_KEY=...) into os.environ.
 # If a key is already set in your system environment, that value is kept.
-load_dotenv(Path(__file__).parent / ".env")
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 # (No embedding key any more: the BGE embedding model runs on your own PC.)
@@ -28,9 +28,9 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 # ---------------------------------------------------------------------------
 # Folders
 # ---------------------------------------------------------------------------
-# Path(__file__).parent = the folder this file lives in (audio-rag/).
+# This file is audio-rag/audio_rag/config.py, so two folders up is the repo folder (audio-rag/).
 # Building paths from it means the scripts work no matter where you run them from.
-PROJECT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 PAPERS_DIR = PROJECT_DIR / "papers"   # input:  your PDF research papers
 INDEX_DIR = PROJECT_DIR / "index"     # output: what build_index.py saves
 
@@ -181,6 +181,13 @@ LONG_PROMPT_TOKENS = 100_000
 LONG_PROMPT_PRICES = {
     "claude-haiku-5-5":  {"input": 0.50, "output": 2.50, "cache_write": 0.625, "cache_read": 0.05},
 }
+
+# Attached PDFs (uploads.py): up to this many words in total, about two papers, they are
+# read in full; above it they are searched. A first guess until plan step 2 measures it.
+UPLOAD_READ_WORDS = 30_000
+
+# Saved chats (chats.py): one folder per chat.
+CHATS_DIR = PROJECT_DIR / "chats"
 
 # The web page (app.py): http://localhost:7860
 APP_PORT = 7860

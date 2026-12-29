@@ -3,7 +3,7 @@ check_access.py  -  can this machine reach everything the agent needs?
 
 Run once on a new machine, inside a job on Great Lakes (compute nodes reach the
 internet differently from login nodes):
-    python check_access.py
+    python -m audio_rag.ui.check_access
 
 It makes one tiny Claude call (far less than a cent) and one Tavily search
 (1 of the 1,000 free credits a month) to test both API keys.
@@ -11,11 +11,12 @@ It makes one tiny Claude call (far less than a cent) and one Tavily search
 
 import anthropic
 
-import config
-import web
+from audio_rag import config
+from audio_rag.agent import web
 
 
 def check_claude() -> str:
+    """Send Claude one tiny message. Returns OK, or FAILED with what to fix."""
     try:
         anthropic.Anthropic(max_retries=0, timeout=30).messages.create(
             model=config.AGENT_MODEL, max_tokens=1000,
@@ -34,6 +35,7 @@ def check_claude() -> str:
 
 
 def check_web() -> str:
+    """Do one web search with Tavily. Returns OK, or FAILED with what to fix."""
     try:
         web.search("audio watermarking")
         return "OK"

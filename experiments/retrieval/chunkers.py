@@ -31,8 +31,8 @@ import sys
 import settings
 
 sys.path.insert(0, str(settings.REPO_DIR))   # reuse the live RAG's loader and window
-import chunker as live_chunker  # noqa: E402
-import loader  # noqa: E402
+from audio_rag.baseline import chunker as live_chunker  # noqa: E402
+from audio_rag.rag import loader  # noqa: E402
 
 # A sentence ends at . ! or ? followed by a space and a capital letter, digit or
 # bracket. Simple, and wrong for "e.g. The", but good enough to avoid cutting

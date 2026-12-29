@@ -20,9 +20,10 @@ Text from our papers is labelled [paper p.N] and web text starts with its link, 
 answer can cite either.
 """
 
-import config
-import web
-from loader import load_pdf
+from audio_rag import config
+from audio_rag.agent import web
+from audio_rag.rag.loader import load_pdf
+from audio_rag.agent.uploads import Upload, name_for
 
 
 class ToolError(Exception):
@@ -33,12 +34,15 @@ class Toolbox:
     """The tools, bound to one search index. Build once, at startup."""
 
     def __init__(self, searcher):
+        """List the papers, and write the tool descriptions Claude reads (self.definitions).
+        Claude picks a tool from its description alone; it never sees the code below."""
         self.searcher = searcher
 
         # {"audioseal": "AudioSeal: Proactive Detection ...", ...}, sorted so the
         # prompt is identical every time (a changed prompt can't use the cache).
         titles = {c["paper"]: title_from_header(c.get("header", "")) for c in searcher.chunks}
         self.papers = dict(sorted(titles.items()))
+        self.uploads: dict[str, Upload] = {}   # PDFs attached to this chat, by name
 
         self.definitions = [
             {
@@ -58,7 +62,10 @@ class Toolbox:
                         },
                         "paper": {
                             "type": "string",
-                            "description": "Optional paper name, e.g. 'audioseal', to search only that paper.",
+                            "description": (
+                                "Optional paper name, e.g. 'audioseal', to search only that paper. "
+                                "Required for a PDF the user attached: those are only searched by name."
+                            ),
                         },
                     },
                     "required": ["query"],
@@ -67,7 +74,7 @@ class Toolbox:
             {
                 "name": "read_paper",
                 "description": (
-                    "Read the full text of one of your papers, page by page. Use it to summarize a paper, "
+                    "Read the full text of one of your papers or of a PDF the user attached, page by page. Use it to summarize a paper, "
                     "explain how its method works, or compare papers (call it once per paper). It returns "
                     "thousands of words, so don't use it for a single fact, and don't read a paper again "
                     "if its text is already in this conversation."
@@ -129,13 +136,22 @@ class Toolbox:
         raise ToolError(f"There is no tool called {name!r}.")
 
     def search_papers(self, query: str, paper: str | None = None) -> str:
+        """Tool: the best matching excerpts, from one attached PDF or from the paper library."""
         if paper:
             self.check_paper(paper)
-        chunks = self.searcher.search(query, paper=paper or None)
+        if paper in self.uploads:
+            chunks = self.uploads[paper].search(query)
+        else:
+            chunks = self.searcher.search(query, paper=paper or None)
         return "\n\n".join(f"{label(c)} (section: {c.get('section') or 'unknown'})\n{c['text']}" for c in chunks)
 
     def read_paper(self, paper: str) -> str:
+        """Tool: the full text of one paper or attached PDF, page by page."""
         self.check_paper(paper)
+        if paper in self.uploads:
+            if not self.read_uploads_in_full():
+                raise ToolError(f"The attached PDFs are too long to read in full. Use search_papers with paper={paper!r}.")
+            return "\n\n".join(f"{label(p)}\n{p['text']}" for p in self.uploads[paper].pages)
         pdf_path = config.PAPERS_DIR / f"{paper}.pdf"
         if not pdf_path.exists():
             raise ToolError(f"{paper} is in the search index, but its PDF is missing. Use search_papers instead.")
@@ -144,7 +160,18 @@ class Toolbox:
             raise ToolError(f"The PDF of {paper} contains no text (it may be a scan).")
         return "\n\n".join(f"{label(p)}\n{p['text']}" for p in pages)
 
+    def add_upload(self, path, name: str | None = None) -> Upload:
+        """Make a PDF available in this chat. Raises UploadError if it can't be read."""
+        upload = Upload(path, name or name_for(path, {*self.papers, *self.uploads}))
+        self.uploads[upload.name] = upload
+        return upload
+
+    def read_uploads_in_full(self) -> bool:
+        """True while all attached PDFs together are short enough to read whole (config.UPLOAD_READ_WORDS)."""
+        return sum(u.words for u in self.uploads.values()) <= config.UPLOAD_READ_WORDS
+
     def from_web(self, action, **tool_input) -> str:
+        """Run a function of web.py. Its errors become ToolErrors, so Claude reads them and can react."""
         try:
             return action(**tool_input)
         except web.WebError as error:
@@ -153,8 +180,8 @@ class Toolbox:
     def check_paper(self, paper: str) -> None:
         """Only names from the library are allowed. This also means Claude can
         never use the name to open some other file, like '../secret'."""
-        if paper not in self.papers:
-            raise ToolError(f"You have no paper called {paper!r}, only: {', '.join(self.papers)}. Use search_web for others.")
+        if paper not in self.papers and paper not in self.uploads:
+            raise ToolError(f"You have no paper called {paper!r}, only: {', '.join([*self.uploads, *self.papers])}. Use search_web for others.")
 
 
 def label(source: dict) -> str:

@@ -41,7 +41,7 @@ import time
 import eval_settings as S
 
 sys.path.insert(0, str(S.REPO_DIR))
-import config  # noqa: E402
+from audio_rag import config  # noqa: E402
 
 sys.path.append(str(config.RETRIEVAL_EXPERIMENT_DIR))
 from check_questions import normalize  # noqa: E402  (the benchmark's evidence matching)
@@ -85,9 +85,9 @@ def current_setup(collection) -> dict:
 def ask_all(questions: list[dict]) -> None:
     from groq import RateLimitError
 
-    import generator
-    import store
-    from hybrid_search import HybridSearcher
+    from audio_rag.rag import generator
+    from audio_rag.rag import store
+    from audio_rag.rag.hybrid_search import HybridSearcher
 
     if not config.GROQ_API_KEY:
         sys.exit("GROQ_API_KEY is not set (put it in the repo's .env file).")

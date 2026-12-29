@@ -18,10 +18,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import config  # noqa: E402
-import tools  # noqa: E402
-import web  # noqa: E402
-from agent import Agent, AgentStopped, price  # noqa: E402
+from audio_rag import config  # noqa: E402
+from audio_rag.agent import tools  # noqa: E402
+from audio_rag.agent import web  # noqa: E402
+from audio_rag.agent.agent import Agent, AgentStopped, price  # noqa: E402
 
 
 def usage(input=0, output=0, write=0, read=0):

@@ -2,7 +2,7 @@
 store_numpy.py  -  the ORIGINAL hand-made vector store (numpy, brute-force search)
 
 Kept for learning and comparison: store.py now uses Chroma instead.
-Compare both with:  python compare_stores.py
+Compare both with:  python -m audio_rag.baseline.compare_stores
 It reads index/ (vectors.npy + chunks.json), built by the earlier version.
 
 Job:   keep the chunk vectors on disk, and find the chunks closest to a question.
@@ -22,14 +22,14 @@ How the two files are linked: BY POSITION.
     So "the best match is row 42" means "the best match is chunks[42]".
 
 Run this file directly for a demo that needs NO API calls:
-    python store.py
+    python -m audio_rag.rag.store
 """
 
 import json
 
 import numpy as np
 
-import config
+from audio_rag import config
 
 
 # ---------------------------------------------------------------------------
@@ -57,7 +57,7 @@ def save_index(chunks: list[dict], vectors: np.ndarray) -> None:
 def load_index() -> tuple[list[dict], np.ndarray]:
     """Read the vectors and chunks back from disk. Returns (chunks, vectors)."""
     if not config.VECTORS_FILE.exists():
-        raise FileNotFoundError("No index found. Run  python build_index.py  first.")
+        raise FileNotFoundError("No index found. Run  python -m audio_rag.rag.build_index  first.")
 
     vectors = np.load(config.VECTORS_FILE)
     with open(config.CHUNKS_FILE, encoding="utf-8") as f:
@@ -69,7 +69,7 @@ def load_index() -> tuple[list[dict], np.ndarray]:
     if data["embed_model"] != config.EMBED_MODEL:
         raise ValueError(
             f"Index was built with {data['embed_model']!r} but config says "
-            f"{config.EMBED_MODEL!r}. Re-run  python build_index.py"
+            f"{config.EMBED_MODEL!r}. Re-run  python -m audio_rag.rag.build_index"
         )
 
     return data["chunks"], vectors

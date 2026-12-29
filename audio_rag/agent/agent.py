@@ -26,11 +26,14 @@ ask() is a generator: it yields small events while it works, so the terminal
     {"type": "done",   "cost": ...}                     finished; dollars for this question
 """
 
+import secrets
+from datetime import datetime
+
 import anthropic
 
-import config
-from prompts import build_system_prompt
-from tools import Toolbox, ToolError
+from audio_rag import config
+from audio_rag.agent.prompts import build_system_prompt
+from audio_rag.agent.tools import Toolbox, ToolError
 
 # Sent after every round of tool results. The system prompt has the same rule, but it
 # is thousands of words back by then: repeated here, the model follows it far more often.
@@ -53,15 +56,33 @@ class Agent:
     """One conversation. Create a new Agent to start a new chat."""
 
     def __init__(self, searcher, client: anthropic.Anthropic | None = None):
+        """searcher: the paper library (HybridSearcher), shared by all chats.
+        client: only the tests pass one, a fake Claude that costs nothing."""
         self.client = client or anthropic.Anthropic()   # reads ANTHROPIC_API_KEY
         self.toolbox = Toolbox(searcher)
         self.system = build_system_prompt(self.toolbox.papers)
         self.messages = []
+        self.id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"   # its folder name in chats/
+        self.new_uploads = []   # attached, but Claude hasn't been told yet
+
+    def attach(self, path):
+        """Add a PDF to this chat. Claude hears about it with the next question."""
+        upload = self.toolbox.add_upload(path)
+        self.new_uploads.append(upload)
+        return upload
+
+    def _with_uploads(self, question: str) -> str:
+        """The question, with a line for every newly attached PDF. The system prompt can't
+        announce them: it must not change during a conversation."""
+        how = "read_paper" if self.toolbox.read_uploads_in_full() else "search_papers"
+        notes = [f"[The user attached a PDF, paper name {u.name!r}: {len(u.pages)} pages, {u.words:,} words. "
+                 f"Use {how} to see what it says.]" for u in self.new_uploads]
+        return "\n\n".join([*notes, question])
 
     def ask(self, question: str):
         """Answer one question. Yields events (see the top of this file)."""
         start = len(self.messages)
-        self.messages.append({"role": "user", "content": question})
+        self.messages.append({"role": "user", "content": self._with_uploads(question)})
         try:
             cost = yield from self._loop()
         except BaseException:
@@ -70,6 +91,7 @@ class Agent:
             # would reject every later question in this chat.
             del self.messages[start:]
             raise
+        self.new_uploads = []
         yield {"type": "done", "cost": cost}
 
     def _loop(self):

@@ -13,7 +13,7 @@ Why keep "paper" and "page"?
     step, so the final answer can cite its source: [audioseal p.4].
 
 Run this file directly to see what it extracts:
-    python loader.py
+    python -m audio_rag.rag.loader
 """
 
 import re
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import fitz  # this is the PyMuPDF library ("fitz" is its historical import name)
 
-import config
+from audio_rag import config
 
 
 def clean_text(text: str) -> str:
@@ -85,7 +85,7 @@ def load_all_papers(papers_dir: Path = config.PAPERS_DIR) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# This block only runs when you do "python loader.py".
+# This block only runs when you do "python -m audio_rag.rag.loader".
 # When another file does "import loader", it is skipped.
 # That makes every file in this project testable on its own.
 # ---------------------------------------------------------------------------

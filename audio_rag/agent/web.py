@@ -15,7 +15,7 @@ import requests
 import tavily
 from tavily import errors
 
-import config
+from audio_rag import config
 
 # Everything that can go wrong at Tavily's side or on the way there.
 FAILURES = (requests.RequestException, errors.BadRequestError, errors.ForbiddenError, errors.InvalidAPIKeyError,

@@ -29,22 +29,23 @@ Otherwise, ask.py just reuses the saved index.
 
 Run:
     python experiments/retrieval/preprocess.py   # step 1, ~10 min on a laptop CPU
-    python build_index.py                        # steps 2-4
+    python -m audio_rag.rag.build_index                        # steps 2-4
 """
 
 import json
 import sys
 import time
 
-import config
+from audio_rag import config
 
 sys.path.append(str(config.RETRIEVAL_EXPERIMENT_DIR))   # the benchmark's chunkers.py
 import chunkers  # noqa: E402
-from embedder import embed_chunks  # noqa: E402
-from store import save_index  # noqa: E402
+from audio_rag.rag.embedder import embed_chunks  # noqa: E402
+from audio_rag.rag.store import save_index  # noqa: E402
 
 
 def main() -> None:
+    """Steps 1-4 in order: load the clean blocks, chunk them, embed the chunks, save them to ChromaDB."""
     start_time = time.time()
 
     print("STEP 1  LOAD   - clean blocks from preprocess.py")
@@ -71,7 +72,7 @@ def main() -> None:
     print("STEP 4  STORE  - saving to disk")
     save_index(chunks, vectors)
 
-    print(f"\nDone in {time.time() - start_time:.1f}s. Now run:  python ask.py")
+    print(f"\nDone in {time.time() - start_time:.1f}s. Now run:  python -m audio_rag.ui.ask")
 
 
 if __name__ == "__main__":

@@ -26,10 +26,10 @@ How we chunk: a SLIDING WINDOW over words.
     step = CHUNK_SIZE - OVERLAP = 300 - 50 = 250
 
 Run this file directly to see the chunks:
-    python chunker.py
+    python -m audio_rag.baseline.chunker
 """
 
-import config
+from audio_rag import config
 
 
 def split_words(words: list[str], size: int, overlap: int) -> list[list[str]]:
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     import sys
     sys.stdout.reconfigure(encoding="utf-8")
 
-    from loader import load_all_papers
+    from audio_rag.rag.loader import load_all_papers
 
     pages = load_all_papers()
     chunks = chunk_pages(pages)

@@ -26,7 +26,7 @@ export HF_HUB_OFFLINE=1
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 if [ ! -d chroma_db ]; then
-    python build_index.py
+    python -m audio_rag.rag.build_index
 fi
 cd experiments/end_to_end
 python run_eval.py
