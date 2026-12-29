@@ -121,8 +121,8 @@ def build_page(searcher) -> gr.Blocks:
     papers = sorted({c["paper"] for c in searcher.chunks})
 
     with gr.Blocks(title="Audio Research Agent", fill_height=True) as page:
-        # A function as the start value runs once per browser tab: one Agent each.
-        agent = gr.State(lambda: Agent(searcher))
+        # One Agent per browser tab. It starts empty; agent_for() makes the Agent when it is first needed.
+        agent = gr.State(None)
         question = gr.State("")
 
         # ---- WHAT IS ON THE PAGE ----------------------------------------------
@@ -156,13 +156,23 @@ def build_page(searcher) -> gr.Blocks:
         # Sending: 1. empty and lock the question box and show the chat, 2. answer, 3. unlock.
         # Locked, because one conversation can only answer one question at a time.
         controls = [box, send, attach]
-        started = [question, *controls, attached, greeting, examples, chat]
+        started = [agent, question, *controls, attached, greeting, examples, chat]
 
-        def start(text):
+        def agent_for(agent, shown):
+            """This tab's Agent; a new one if the tab has none yet.
+
+            If messages are on screen but there is no Agent, the server was restarted while the tab
+            stayed open. A new Agent would not remember those messages, so ask to reopen the chat."""
+            if agent is None and shown:
+                raise gr.Error("The app was restarted. Open this chat under Recent to continue it.",
+                               print_exception=False)
+            return agent or Agent(searcher)
+
+        def start(text, agent, shown):
             """Step 1: keep the question, empty and lock the box, swap the greeting for the chat."""
             if not text.strip():
                 raise gr.Error("Type a question first.", print_exception=False)
-            return (text.strip(), gr.update(value="", interactive=False), gr.update(interactive=False),
+            return (agent_for(agent, shown), text.strip(), gr.update(value="", interactive=False), gr.update(interactive=False),
                     gr.update(interactive=False), gr.update(visible=False), gr.update(visible=False),
                     gr.update(visible=False), gr.update(visible=True))
 
@@ -173,11 +183,11 @@ def build_page(searcher) -> gr.Blocks:
         def list_chats(agent):
             """The sidebar list, with the open chat selected (a new chat isn't in it yet)."""
             saved = chats.recent()
-            is_saved = agent.id in [chat_id for _, chat_id in saved]
+            is_saved = agent is not None and agent.id in [chat_id for _, chat_id in saved]
             return gr.update(choices=saved, value=agent.id if is_saved else None)
 
-        asked = [gr.on([box.submit, send.click], start, box, started, show_progress="hidden")]
-        asked += [chip.click(start, chip, started, show_progress="hidden") for chip in chips]
+        asked = [gr.on([box.submit, send.click], start, [box, agent, chat], started, show_progress="hidden")]
+        asked += [chip.click(start, [chip, agent, chat], started, show_progress="hidden") for chip in chips]
         answering = []   # the running answers, so that "New chat" and "Recent" can stop them
         for event in asked:
             answer = event.success(respond, [question, chat, agent], [chat, status], show_progress="hidden")
@@ -211,18 +221,19 @@ def build_page(searcher) -> gr.Blocks:
         recents.input(open_chat, recents, whole_page, cancels=answering, show_progress="hidden")
 
         # ---- WHAT HAPPENS: attaching PDFs -------------------------------------
-        def attach_pdfs(files, agent):
+        def attach_pdfs(files, agent, shown):
             """The "+" button: give the PDFs to this chat's Agent and show their names above the buttons.
             A PDF that can't be read gives a warning; the others are still attached."""
+            agent = agent_for(agent, shown)
             for file in files:
                 try:
                     agent.attach(Path(file))
                 except UploadError as error:
                     gr.Warning(str(error))
             names = "  ".join(f"📎 {u.name} ({len(u.pages)} pages)" for u in agent.new_uploads)
-            return gr.update(value=names, visible=bool(names))
+            return agent, gr.update(value=names, visible=bool(names))
 
-        attach.upload(attach_pdfs, [attach, agent], attached, show_progress="hidden")
+        attach.upload(attach_pdfs, [attach, agent, chat], [agent, attached], show_progress="hidden")
 
         # ---- WHAT HAPPENS: opening or refreshing the page ----------------------
         page.load(list_chats, agent, recents, show_progress="hidden")
