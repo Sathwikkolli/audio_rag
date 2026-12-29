@@ -8,6 +8,41 @@ Polished write-ups live in each experiment's README; this file is the full recor
 
 ---
 
+## 2026-12-28 · Research agent, step 1: the loop works; citations fixed for page breaks
+
+**What we ran:** `python chat.py` (new: `agent.py`, `tools.py`, `prompts.py`) with `claude-haiku-5-5`, effort medium, on the
+laptop with a temporary 6-paper index (371 chunks). Eight real questions in five conversations, plus
+`python -m unittest discover tests` (12 tests, fake API). A smoke test, not an evaluation: that is plan step 5.
+
+**What we saw:**
+
+| question | tools the agent chose | cost |
+|---|---|---|
+| What bitrate does WavMark embed at? | 1 search | $0.0006 |
+| (follow-up) And how does AudioSeal compare on that? | 3 searches | $0.0017 |
+| Summarize AudioSeal, difference to Timbre | read audioseal + 2 searches | $0.0062 |
+| Compare AudioSeal and WavMark in depth | read both papers | $0.0094 |
+| (follow-up) How robust is the first one to MP3 at 32 kbps? | none, already read | $0.0018 |
+| How resilient is Timbre in the SoK paper? | 2 searches | $0.0016 |
+| Pancake recipe / GPU of the 1998 scheme (its paper was not in the index) | none / 2 searches | $0.0002 / $0.0011 |
+
+It declined the recipe, did not invent a GPU, and said the original Timbre paper is not in the library.
+In two of the conversations, 52 of 54 decimal numbers were found on the page they cite. The other two (WavMark time stretch
+"1.1x and 0.9x") are correct but stand on p.6, not the cited p.9: a real citation slip by the model.
+
+**Bug found:** a correct, verbatim quote was cited to SoK p.10 but stands on p.11. A chunk that runs over a page break was
+labelled with its first page only. 266 of 865 chunks (31%) span more than one page. Measured on all 21 papers: the end of the
+excerpt was on the cited page for 551/769 chunks (71.7%). Fix: chunks also store `page_end`, and the agent cites `[paper p.10-11]`:
+767/769 (99.7%). Chunk texts are unchanged, so the retrieval benchmark's numbers still hold.
+
+**What it means:** one loop with two tools is enough for follow-ups, comparisons and honest "not in the library" answers, at about
+a cent for a two-paper comparison. The page bug also affects the older `ask.py` answers, whose labels are left as they are so the
+end-to-end eval stays comparable. These are hand-picked questions, so nothing here says how often the agent is right.
+
+**Next:** rebuild the index on Great Lakes (`python build_index.py`) so it has `page_end`; then the RAG threshold experiment.
+
+---
+
 ## 2026-12-21 · End-to-end eval of the live RAG (101/117 answered)
 
 **What we ran:** `sbatch experiments/end_to_end/run_greatlakes.sbatch` (jobs 1778834 cancelled while still importing,

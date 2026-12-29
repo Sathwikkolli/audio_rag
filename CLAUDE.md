@@ -7,6 +7,9 @@ Read this first, every session. It holds the rules for working on this repo and 
 A RAG system over 21 audio-watermarking / speech-deepfake research papers, written from scratch in plain Python,
 plus small, honest **experiments** that measure one design choice at a time (figure retrieval, a retrieval ablation ladder).
 
+Since 2026-12-28 it is growing into a **research agent** ("Claude Desktop for audio research"): goals, decisions and build
+order are in [PLAN.md](PLAN.md).
+
 It is a **learning project and a resume / portfolio piece**. Both goals shape every change:
 
 - **Learning:** keep code simple, heavily commented, one idea per file; no LangChain/LlamaIndex.
@@ -26,6 +29,10 @@ It is a **learning project and a resume / portfolio piece**. Both goals shape ev
   (Groq `openai/gpt-oss-120b`). The live code imports the retrieval experiment's `chunkers.py`, `bm25.py` and `rrf`
   (no copies), so keep those modules' interfaces stable. `loader.py` + `chunker.py` are the old version, kept as the
   benchmark's baseline; `store_numpy.py` + `compare_stores.py` are the old NumPy-vs-Chroma check.
+- Root: the research agent (Claude API, hand-written loop). `chat.py` (terminal) → `agent.py` (the loop; yields events; history
+  is append-only) → `tools.py` (`search_library`, `read_paper`) + `prompts.py`. Knobs: `AGENT_*` in `config.py`.
+  Tests without API calls: `python -m unittest discover tests`. `check_access.py` tests the key and internet access.
+  `ask.py` + `generator.py` (Groq) stay: the end-to-end eval measures them.
 - [RESULTS.md](RESULTS.md): **the findings log.** Every experiment, run and notable observation gets a dated entry here.
 - `experiments/figure_retrieval/`: CLIP vs SigLIP vs vision-LLM descriptions for retrieving 103 scientific figures.
   Steps: `extract_figures.py` → `describe_figures.py` (Groq vision `qwen/qwen3.8-27b`, cached) → `run_experiment.py`.
@@ -54,6 +61,9 @@ Negative results and bugs found count: they are the "engineering notes" that mak
 When an experiment is finished, its polished version also goes into that experiment's README (and a line in the main README).
 
 ### 2. Give git commands, never push
+
+Code is written on the Windows laptop (`C:\Users\Sathwik\Desktop\audio-rag`) or on Great Lakes, and travels through GitHub.
+`git pull` before starting on either side. Use the path of the machine you are on in the commands.
 
 The owner commits and pushes themselves. After each experiment, each considerable piece of new code, or each finished
 topic, end the reply with a ready-to-paste block of git commands:
@@ -109,7 +119,11 @@ Scratch is not backed up and can be purged, so it must never hold the only copy 
 (all in `.gitignore`). Generated data containing the papers' text stays out of git; only scripts, settings,
 eval sets, result tables and plots go in.
 
-## Current state (2026-12-21)
+## Current state (2026-12-28)
+
+**Research agent: step 1 of [PLAN.md](PLAN.md) done** (2026-12-28), tested on the laptop with 6 papers. To do on Great Lakes:
+`pip install "anthropic>=2"`, `ANTHROPIC_API_KEY` in `.env`, `python check_access.py` in a job, `python build_index.py`
+(adds `page_end` for page-range citations), `python chat.py`. Next: step 2, the RAG threshold experiment.
 
 **Figure retrieval experiment: done.** 103/103 described; job 1778171. R@5: CLIP 0.50, SigLIP 0.76, caption 0.68,
 description 0.76, caption + description **0.92**. Written up in its README and RESULTS.md.

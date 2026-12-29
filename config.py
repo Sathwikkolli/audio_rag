@@ -143,3 +143,36 @@ LLM_TEMPERATURE = 0.0
 # gpt-oss is a "reasoning" model: it thinks before answering. "low" is enough
 # for reading 5 chunks and answering; "medium"/"high" are slower.
 LLM_REASONING_EFFORT = "low"
+
+# ---------------------------------------------------------------------------
+# The research agent  (agent.py, tools.py, prompts.py, chat.py)
+# ---------------------------------------------------------------------------
+# The agent uses Claude, not the Groq model above (ask.py and the end-to-end
+# eval still use Groq). The key is ANTHROPIC_API_KEY in .env; the anthropic
+# library reads it by itself.
+AGENT_MODEL = "claude-haiku-5-5"
+
+# How much the model thinks before it answers: low | medium | high | xhigh | max.
+# (Claude Haiku 5.5 does not accept a temperature; effort is the knob instead.)
+AGENT_EFFORT = "medium"
+
+# Upper limit for ONE reply, thinking included.
+AGENT_MAX_TOKENS = 16_000
+
+# How many times per question the agent may ask for tools. On the last round it
+# must answer with what it has, so a confused agent cannot spend money forever.
+AGENT_MAX_STEPS = 8
+
+# US dollars per 1 million tokens, used only to show what each answer cost.
+# Checked 2026-12-28: https://platform.claude.com/docs/en/about-claude/pricing
+#   cache_write / cache_read: the conversation so far is cached between calls,
+#   so repeated text (e.g. a paper already read) is about 10x cheaper to resend.
+#   Haiku has a second, 5x higher price list for prompts over 100k tokens.
+AGENT_PRICES = {
+    "claude-haiku-5-5":  {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01},
+    "claude-sonnet-5-6": {"input": 2.00, "output": 10.0, "cache_write": 2.50, "cache_read": 0.10},
+}
+LONG_PROMPT_TOKENS = 100_000
+LONG_PROMPT_PRICES = {
+    "claude-haiku-5-5":  {"input": 0.50, "output": 2.50, "cache_write": 0.625, "cache_read": 0.05},
+}
