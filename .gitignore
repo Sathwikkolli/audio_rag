@@ -26,3 +26,7 @@ experiments/retrieval/logs/*
 experiments/end_to_end/work/
 experiments/end_to_end/logs/*
 !experiments/end_to_end/logs/.gitkeep
+
+# local Python environment and editor settings
+.venv/
+.claude/

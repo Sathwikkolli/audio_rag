@@ -176,3 +176,6 @@ LONG_PROMPT_TOKENS = 100_000
 LONG_PROMPT_PRICES = {
     "claude-haiku-5-5":  {"input": 0.50, "output": 2.50, "cache_write": 0.625, "cache_read": 0.05},
 }
+
+# The web page (app.py): http://localhost:7860
+APP_PORT = 7860

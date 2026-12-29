@@ -26,7 +26,8 @@ Sources:
 (Source scores are Reciprocal Rank Fusion scores, 1/(60 + rank) summed over the dense and BM25 rankings.)
 
 **In progress:** a [research agent](PLAN.md) on top of this library. Claude decides whether to search or to read whole papers,
-follow-up questions work, and opinion is kept apart from cited facts. Try it with `python chat.py`.
+follow-up questions work, and opinion is kept apart from cited facts. Try it with `python app.py` (web page) or `python chat.py`
+(terminal).
 
 ## Highlights
 
@@ -104,7 +105,7 @@ audio-rag/
 ├── ask.py               interactive chat (one search, one answer)
 ├── agent.py             the research agent's loop: Claude picks a tool, we run it, repeat
 ├── tools.py, prompts.py what the agent can do, and its instructions
-├── chat.py              talk to the agent in the terminal
+├── app.py, chat.py      talk to the agent on a web page, or in the terminal
 ├── check_access.py      tests the API key and internet access on a new machine
 ├── tests/               agent tests with a fake API (free, instant)
 ├── loader.py, chunker.py      the first version's page loader and 250/50 windows (the benchmark's baseline)
@@ -124,7 +125,7 @@ python experiments/figure_retrieval/download_papers.py # arXiv papers → papers
 python experiments/retrieval/preprocess.py             # PDFs → clean blocks (~10 min CPU)
 python build_index.py                                  # chunks + embeds (~4 min CPU)
 python ask.py                                          # the RAG
-python chat.py                                         # the research agent
+python app.py                                          # the research agent, at http://localhost:7860
 ```
 
 PDFs are not included in the repository (they're the authors' copyrighted work). [papers.csv](experiments/figure_retrieval/papers.csv) lists the corpus.
