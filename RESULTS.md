@@ -8,6 +8,34 @@ Polished write-ups live in each experiment's README; this file is the full recor
 
 ---
 
+## 2026-12-28 · Research agent: web search, and getting a rule to stick
+
+**What we ran:** the agent with two new tools, `search_web` and `read_web_page` (Tavily), and new answer rules: at least two
+paragraphs, and no talk about what is or isn't in the library. Same model (`claude-haiku-5-5`, effort medium), all 21 papers.
+Each version of the rule was tried on 5 to 12 real questions, and the answers were searched for phrases like "my library".
+
+**What we saw:**
+
+| how the rule was given | answers that still mentioned the library |
+|---|---|
+| in the system prompt | 2 of 5 |
+| in the system prompt, with the reason and an example | 0 of 7 |
+| same, but the word "library" removed from prompt and tools | 2 of 7 |
+| same, plus "my library" named as forbidden | 2 of 12 |
+| same, plus a one-line reminder after every round of tool results | **0 of 12** |
+
+In six more answers, all 17 cited web links came from tool results; none was invented. AudioSeal vs Timbre costs about $0.002
+when answered from excerpts and about $0.012 when both papers are read. A similar note under each web search ("open the
+original first") came before the runs where the agent opened the original Timbre paper instead of using only its excerpt.
+
+**What it means:** a rule given once, thousands of words before the answer, is followed most of the time; repeating it right
+before the answer worked best. The samples are small and the questions differ between rows: 0 of 7 was partly luck, and
+0 of 12 is no proof of zero. The word search only finds phrases we thought of.
+
+**Next:** the 30-question evaluation (plan step 5) should also score "talks about its own search".
+
+---
+
 ## 2026-12-28 · Research agent, step 1: the loop works; citations fixed for page breaks
 
 **What we ran:** `python chat.py` (new: `agent.py`, `tools.py`, `prompts.py`) with `claude-haiku-5-5`, effort medium, on the

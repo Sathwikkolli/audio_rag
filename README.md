@@ -25,7 +25,7 @@ Sources:
 
 (Source scores are Reciprocal Rank Fusion scores, 1/(60 + rank) summed over the dense and BM25 rankings.)
 
-**In progress:** a [research agent](PLAN.md) on top of this library. Claude decides whether to search or to read whole papers,
+**In progress:** a [research agent](PLAN.md) on top of this library. Claude decides whether to search, read whole papers or go to the web,
 follow-up questions work, and opinion is kept apart from cited facts. Try it with `python app.py` (web page) or `python chat.py`
 (terminal).
 
@@ -105,7 +105,8 @@ audio-rag/
 ├── ask.py               interactive chat (one search, one answer)
 ├── agent.py             the research agent's loop: Claude picks a tool, we run it, repeat
 ├── tools.py, prompts.py what the agent can do, and its instructions
-├── app.py, chat.py      talk to the agent on a web page, or in the terminal
+├── web.py               web search and page reading (Tavily)
+├── app.py, chat.py      talk to the agent on a web page (look: style.css), or in the terminal
 ├── check_access.py      tests the API key and internet access on a new machine
 ├── tests/               agent tests with a fake API (free, instant)
 ├── loader.py, chunker.py      the first version's page loader and 250/50 windows (the benchmark's baseline)
@@ -120,7 +121,7 @@ audio-rag/
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env                                   # add your GROQ_API_KEY (ask.py) and ANTHROPIC_API_KEY (chat.py)
+cp .env.example .env                                   # add your GROQ_API_KEY (ask.py) and ANTHROPIC_API_KEY + TAVILY_API_KEY (app.py, chat.py)
 python experiments/figure_retrieval/download_papers.py # arXiv papers → papers/
 python experiments/retrieval/preprocess.py             # PDFs → clean blocks (~10 min CPU)
 python build_index.py                                  # chunks + embeds (~4 min CPU)

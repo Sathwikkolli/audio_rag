@@ -1,0 +1,98 @@
+/* style.css - how app.py looks: quiet greys, one muted accent, serif answers in a calm column.
+   Change a colour once here, at the top; dark mode has its own set below. */
+:root {
+  --page: #fafafa;  --side: #f4f4f5;  --card: #ffffff;  --bubble: #eeeeef;
+  --ink: #27272a;   --soft: #6b6b73;  --line: #e2e2e5;  --accent: #4a6572;  --on-accent: #ffffff;
+  --serif: "Source Serif 4", Georgia, serif;
+  --sans: Inter, system-ui, sans-serif;
+}
+.dark {
+  --page: #1c1c1e;  --side: #161618;  --card: #262629;  --bubble: #2c2c30;
+  --ink: #e8e8ea;   --soft: #9c9ca4;  --line: #37373c;  --accent: #8fb0bd;  --on-accent: #1c1c1e;
+}
+
+/* ---------- page ---------- */
+.gradio-container, .gradio-container .main, body { background: var(--page) !important; color: var(--ink); font-family: var(--sans); }
+.gradio-container { --body-text-color: var(--ink); --block-background-fill: transparent; --block-border-width: 0px; }
+.gradio-container main.contain { max-width: none !important; padding: 0 !important; }
+.gradio-container .fillable { max-width: none !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+#main { height: 100vh; height: 100dvh; gap: 0; padding: 0; flex-wrap: nowrap; }
+#main > * { flex: none !important; }
+#main:has(#greeting) { justify-content: center; }      /* empty page: everything in the middle */
+#greeting, #composer, #examples, #status { width: calc(100% - 32px) !important; max-width: 740px; margin: 0 auto !important; padding: 0; border: 0; min-width: 0; }
+
+/* ---------- sidebar ---------- */
+#sidebar { background: var(--side) !important; border-right: 1px solid var(--line); }
+#sidebar .toggle-button { color: var(--soft); background: transparent; border: 0; box-shadow: none; }
+#sidebar .sidebar-content { padding: 18px 12px; }
+#brand .prose, #brand p { font: 600 19px/1.3 var(--serif); color: var(--ink); }
+#new-chat { justify-content: flex-start; background: transparent; border: 0; box-shadow: none; color: var(--accent); font: 500 14px var(--sans); padding: 8px 10px; border-radius: 8px; }
+#new-chat:hover { background: var(--bubble); }
+#papers p { font: 500 12px var(--sans); color: var(--soft); margin-bottom: 6px; }
+#papers ul { list-style: none; padding: 0; margin: 0; }
+#papers li { font: 400 13px/1.3 var(--sans); color: var(--ink); padding: 5px 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#papers li::before { content: none; }
+
+/* ---------- empty page ---------- */
+#greeting { text-align: center; padding-bottom: 28px !important; overflow: visible !important; }
+#greeting p { font: 400 36px/1.25 var(--serif); color: var(--ink); margin: 0; }
+#examples { justify-content: center; gap: 8px; margin-top: 16px !important; flex-wrap: wrap; }
+.chip { flex: 0 1 auto !important; min-width: 0 !important; background: transparent !important; border: 1px solid var(--line) !important; border-radius: 10px !important; box-shadow: none !important; color: var(--soft) !important; font: 400 13px var(--sans) !important; padding: 7px 12px !important; }
+.chip:hover { background: var(--bubble) !important; color: var(--ink) !important; }
+
+/* ---------- question box ---------- */
+#composer { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px 14px 10px 18px; gap: 6px; box-shadow: 0 4px 20px rgb(0 0 0 / 4%); }
+#composer:focus-within { border-color: var(--soft); }
+#box, #box label, #box .input-container { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; }
+#box textarea { background: transparent !important; border: 0 !important; box-shadow: none !important; outline: none; padding: 2px 0; color: var(--ink); font: 400 16px/1.5 var(--sans); }
+#box textarea::placeholder { color: var(--soft); }
+#composer-row { align-items: center; justify-content: space-between; flex-wrap: nowrap; }
+#model { padding: 0; min-width: 0; }
+#model p { font: 400 13px var(--sans); color: var(--soft); margin: 0; }
+#send { flex: none; width: 34px; min-width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 600 17px var(--sans); box-shadow: none; }
+#send:disabled { opacity: .4; }
+#status { text-align: center; padding: 10px 0 14px !important; }
+#status p { font: 400 12px var(--sans); color: var(--soft); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- conversation ---------- */
+#main > #chat { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; width: 100%; background: transparent; border: 0; }
+#chat .wrapper, #chat .bubble-wrap { background: transparent !important; border: 0 !important; }
+#chat .bubble-wrap { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#chat .message-wrap { max-width: 740px; width: calc(100% - 32px); margin: 0 auto; padding: 28px 0 16px; }
+#chat .message-row { max-width: 100%; margin: 0; }
+#chat .message { border: 0 !important; box-shadow: none !important; }
+#chat .prose, #chat .prose p, #chat .prose li, #chat .prose td, #chat .prose th { font-family: var(--serif); color: var(--ink); }
+#chat .bot .message-content .prose { font-size: 17px; line-height: 1.65; }
+#chat .prose p { margin: 0 0 14px; }
+#chat .prose :is(h1, h2, h3) { font: 600 19px/1.4 var(--serif); color: var(--ink); margin: 22px 0 8px; }
+#chat .prose a { color: var(--accent); text-decoration: none; }
+#chat .prose a:hover { text-decoration: underline; }
+#chat .bot-row, #chat .bot-row .flex-wrap, #chat .bot { width: 100%; max-width: 100%; background: transparent !important; }
+#chat .bot { padding: 0 !important; }
+#chat .bot .message { padding: 0; background: transparent; }
+#chat .user-row { justify-content: flex-end; }
+#chat .user-row .flex-wrap { max-width: 80%; width: auto; margin: 0; }
+#chat .user { background: var(--bubble) !important; border-radius: 16px !important; padding: 10px 16px !important; }
+#chat .user .message { padding: 0; background: transparent; }
+#chat .user .prose, #chat .user .prose p { font: 400 16px/1.5 var(--sans); margin: 0; }
+#chat .prose table { font-size: 15px; border-collapse: collapse; }
+#chat .prose :is(td, th) { border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 8px 10px; }
+#chat .prose code { font-size: 13.5px; background: var(--bubble); color: var(--ink); border: 0; }
+#chat .prose pre { background: var(--bubble); border-radius: 10px; margin: 4px 0 16px; }
+#chat .prose pre code, #chat .prose pre code * { background: transparent !important; }
+#chat .icon-button, #chat .icon-button-wrapper { color: var(--soft); background: transparent; border: 0; box-shadow: none; }
+#chat .message-buttons { margin: 4px 0 18px; padding: 0; }
+#chat .scroll-down-button-container .icon-button { background: var(--card); border: 1px solid var(--line); border-radius: 50%; }
+#chat .top-panel { display: none; }                    /* the trash icon: use "New chat" */
+
+/* steps: one quiet line each; click to open */
+#chat .thought-group { background: transparent !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
+#chat .bot > .message:last-child:not(:has(.thought-group)) { margin-top: 14px; }   /* the answer */
+#chat .thought-group .title { padding: 0; height: 26px; opacity: 1; }
+#chat .thought-group .title .prose, #chat .thought-group .title .prose p { font: 400 14px/1.5 var(--sans); color: var(--soft); margin: 0; }
+#chat .thought-group code { font-size: 12.5px; }
+
+/* Tool results are long lines of text: wrap them. Code in an answer keeps its line breaks. */
+code.language-text { white-space: pre-wrap !important; }
+
+@media (max-width: 640px) { #greeting p { font-size: 27px; } }

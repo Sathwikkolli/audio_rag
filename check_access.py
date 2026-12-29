@@ -5,16 +5,14 @@ Run once on a new machine, inside a job on Great Lakes (compute nodes reach the
 internet differently from login nodes):
     python check_access.py
 
-It makes one tiny Claude call (far less than a cent) to test the API key, and
-opens the sites the web tools will need (plan step 3).
+It makes one tiny Claude call (far less than a cent) and one Tavily search
+(1 of the 1,000 free credits a month) to test both API keys.
 """
 
 import anthropic
-import httpx2    # installed together with anthropic
 
 import config
-
-SITES = ["https://api.tavily.com", "https://api.github.com", "https://arxiv.org"]
+import web
 
 
 def check_claude() -> str:
@@ -35,15 +33,14 @@ def check_claude() -> str:
         return f"FAILED: no key found. Add ANTHROPIC_API_KEY to .env ({error})"
 
 
-def check_site(url: str) -> str:
+def check_web() -> str:
     try:
-        httpx2.get(url, timeout=30)    # any answer counts, even "404": the site is reachable
+        web.search("audio watermarking")
         return "OK"
-    except httpx2.HTTPError as error:
-        return f"FAILED: {error}"
+    except web.WebError as error:
+        return f"FAILED: {error} Check TAVILY_API_KEY in .env"
 
 
 if __name__ == "__main__":
     print(f"{'Claude (' + config.AGENT_MODEL + ')':<30} {check_claude()}", flush=True)
-    for site in SITES:
-        print(f"{site:<30} {check_site(site)}", flush=True)
+    print(f"{'Web search (Tavily)':<30} {check_web()}", flush=True)

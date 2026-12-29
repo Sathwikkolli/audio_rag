@@ -4,6 +4,7 @@ sentence-transformers  # steps 3 & 5 - runs the BGE embedding model locally (ins
 numpy            # vectors as arrays (and the old brute-force search in store_numpy.py)
 chromadb         # steps 4 & 6      - vector database: stores chunks + vectors, HNSW search
 anthropic>=2     # the research agent   - Claude API client
+tavily-python    # web search and page reading for the agent (web.py)
 gradio>=6        # the web page (app.py)
 groq             # step 8 GENERATE  - Groq LLM API client
 python-dotenv    # loads API keys from the .env file

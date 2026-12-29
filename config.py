@@ -161,7 +161,12 @@ AGENT_MAX_TOKENS = 16_000
 
 # How many times per question the agent may ask for tools. On the last round it
 # must answer with what it has, so a confused agent cannot spend money forever.
-AGENT_MAX_STEPS = 8
+AGENT_MAX_STEPS = 10
+
+# Web search and reading (web.py): results per search, and how much of a page is
+# read. 15,000 words covers a long paper; more would make every next step cost more.
+WEB_RESULTS = 6
+WEB_PAGE_WORDS = 15_000
 
 # US dollars per 1 million tokens, used only to show what each answer cost.
 # Checked 2026-12-28: https://platform.claude.com/docs/en/about-claude/pricing

@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import config  # noqa: E402
 import tools  # noqa: E402
+import web  # noqa: E402
 from agent import Agent, AgentStopped, price  # noqa: E402
 
 
@@ -78,17 +79,17 @@ class AgentLoop(unittest.TestCase):
         self.assertAlmostEqual(events[-1]["cost"], (1000 * 0.10 + 100 * 0.50) / 1e6)
 
     def test_runs_tools_and_returns_all_results_in_one_message(self):
-        claude = FakeClaude(wants(("search_library", {"query": "a"}),
-                                  ("search_library", {"query": "b", "paper": "wavmark"})), says("done"))
+        claude = FakeClaude(wants(("search_papers", {"query": "a"}),
+                                  ("search_papers", {"query": "b", "paper": "wavmark"})), says("done"))
         agent = Agent(FakeSearcher(), claude)
         run(agent)
-        results = claude.requests[1]["messages"][-1]
-        self.assertEqual(results["role"], "user")
+        results, note = claude.requests[1]["messages"][-2:]
+        self.assertEqual((results["role"], note["role"]), ("user", "system"))
         self.assertEqual([r["tool_use_id"] for r in results["content"]], ["call0", "call1"])
         self.assertIn("[wavmark p.3]", results["content"][1]["content"])
 
     def test_follow_up_sends_the_whole_unchanged_conversation(self):
-        claude = FakeClaude(wants(("search_library", {"query": "a"})), says("first"), says("second"))
+        claude = FakeClaude(wants(("search_papers", {"query": "a"})), says("first"), says("second"))
         agent = Agent(FakeSearcher(), claude)
         run(agent, "Explain AudioSeal")
         before = copy.deepcopy(agent.messages)
@@ -101,18 +102,18 @@ class AgentLoop(unittest.TestCase):
         claude = FakeClaude(wants(("read_paper", {"paper": "../secret"}), ("read_paper", {}), ("fly", {})), says("sorry"))
         events = run(Agent(FakeSearcher(), claude))
         self.assertEqual([e["error"] for e in events if e["type"] == "result"], [True] * 3)
-        self.assertTrue(all(r["is_error"] for r in claude.requests[1]["messages"][-1]["content"]))
+        self.assertTrue(all(r["is_error"] for r in claude.requests[1]["messages"][-2]["content"]))
 
     def test_last_step_must_answer(self):
         with mock.patch.object(config, "AGENT_MAX_STEPS", 2):
-            claude = FakeClaude(wants(("search_library", {"query": "a"})), says("best I can do"))
+            claude = FakeClaude(wants(("search_papers", {"query": "a"})), says("best I can do"))
             run(Agent(FakeSearcher(), claude))
         self.assertEqual([r["tool_choice"]["type"] for r in claude.requests], ["auto", "none"])
-        self.assertEqual(claude.requests[1]["messages"][-1]["role"], "system")
+        self.assertIn("last step", claude.requests[1]["messages"][-1]["content"])
 
     def test_failed_question_is_forgotten(self):
         for failure in (RuntimeError("network"), KeyboardInterrupt(), says("I ca", stop="refusal"), says("cut", stop="max_tokens")):
-            claude = FakeClaude(says("first"), wants(("search_library", {"query": "a"})), failure)
+            claude = FakeClaude(says("first"), wants(("search_papers", {"query": "a"})), failure)
             agent = Agent(FakeSearcher(), claude)
             run(agent)
             before = copy.deepcopy(agent.messages)
@@ -139,6 +140,31 @@ class Tools(unittest.TestCase):
     def test_missing_pdf_is_explained(self):
         with mock.patch.object(Path, "exists", return_value=False), self.assertRaises(tools.ToolError):
             tools.Toolbox(FakeSearcher()).read_paper("audioseal")
+
+
+class Web(unittest.TestCase):
+    def tavily(self, **answers):
+        """Stands in for Tavily, so the tests need no key and no internet."""
+        return mock.patch.object(web.tavily, "TavilyClient", return_value=mock.Mock(**answers))
+
+    def test_results_come_with_their_links(self):
+        page = {"title": "AASIST", "url": "https://arxiv.org/abs/2110.01200", "content": "graph attention"}
+        with self.tavily(**{"search.return_value": {"results": [page]}}):
+            text = tools.Toolbox(FakeSearcher()).run("search_web", {"query": "aasist"})
+        self.assertTrue(text.startswith("AASIST\nhttps://arxiv.org/abs/2110.01200\ngraph attention\n"))
+
+    def test_web_problems_go_back_to_claude_as_errors(self):
+        toolbox = tools.Toolbox(FakeSearcher())
+        with self.tavily(**{"search.side_effect": web.errors.UsageLimitExceededError("limit"),
+                            "extract.return_value": {"results": []}}):
+            for name, given in (("search_web", {"query": "a"}), ("read_web_page", {"url": "https://a.b"}),
+                                ("read_web_page", {"url": "file:///C:/secret"})):
+                with self.assertRaises(tools.ToolError):
+                    toolbox.run(name, given)
+
+    def test_long_pages_are_cut_between_lines(self):
+        self.assertEqual(web.cut("a b\n  c d", 4), "a b\n  c d")
+        self.assertTrue(web.cut("a b\n  c d", 3).startswith("a b\n[The page is longer"))
 
 
 class Price(unittest.TestCase):

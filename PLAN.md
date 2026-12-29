@@ -27,7 +27,7 @@ flowchart LR
     U[user] <--> P[page: Gradio<br/>or terminal: chat.py]
     P <--> A[agent.py<br/>the loop]
     A <--> C[Claude Haiku 5.5<br/>decides the next step]
-    A --> T1[search_library<br/>hybrid_search.py]
+    A --> T1[search_papers<br/>hybrid_search.py]
     A --> T2[read_paper<br/>loader.py]
     A --> T3[search_web<br/>Tavily]
     A --> T4[read_repo<br/>GitHub]
@@ -43,12 +43,12 @@ flowchart LR
 
 ## Build order
 
-- [x] **1. Agent loop** with `search_library` and `read_paper`, in the terminal. Follow-up questions work.
+- [x] **1. Agent loop** with `search_papers` and `read_paper`, in the terminal. Follow-up questions work.
 - [ ] **2. RAG threshold experiment:** full text vs RAG with 5 and 20 excerpts, at 1, 3, 6 and 21 papers, ~30 questions
       (specific facts, summaries, comparisons). Measures correctness, citations, cost, time. Estimate the cost before running.
       Sets the rule for uploaded PDFs; until then: one or two papers are read in full, anything larger uses RAG.
-- [ ] **3. Web tools:** search (Tavily), read an online paper, read a GitHub repo. Test case: AudioSeal vs Timbre
-      (the Timbre paper is not in the library).
+- [x] **3. Web tools:** search and page reading with Tavily (`web.py`): web pages, online PDFs, GitHub code files.
+      Tested with AudioSeal vs Timbre (the Timbre paper is not in the library). The agent switches to the web by itself.
 - [ ] **4. Web page:** Gradio. Done early: chat with live steps (`app.py`, localhost only). Open: PDF upload, saved chats,
       "Add to library", password.
 - [ ] **5. Evaluation:** 30 questions against plain Haiku with web search, then Sonnet 5.6 on the same questions.

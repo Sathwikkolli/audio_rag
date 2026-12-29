@@ -32,9 +32,16 @@ import config
 from prompts import build_system_prompt
 from tools import Toolbox, ToolError
 
+# Sent after every round of tool results. The system prompt has the same rule, but it
+# is thousands of words back by then: repeated here, the model follows it far more often.
+ANSWER_NOTE = (
+    "If you answer now: write about the subject only. Do not mention a library, which papers "
+    "you have or lack, where a description comes from other than its citation, or your search."
+)
+
 LAST_STEP_NOTE = (
     "This is the last step for this question, so no more tools can be used. "
-    "Answer now with what you have found, and say what is still missing."
+    "Answer now with what you have found. Only if that does not answer the question, say so."
 )
 
 
@@ -70,9 +77,10 @@ class Agent:
         cost = 0.0
         for step in range(1, config.AGENT_MAX_STEPS + 1):
             last_step = step == config.AGENT_MAX_STEPS
-            if last_step:
+            if step > 1:
                 # A "system" message inside the conversation: from us, not from the user.
-                self.messages.append({"role": "system", "content": LAST_STEP_NOTE})
+                note = f"{LAST_STEP_NOTE} {ANSWER_NOTE}" if last_step else ANSWER_NOTE
+                self.messages.append({"role": "system", "content": note})
 
             # 1. Send the whole conversation; show the text while it is written.
             with self.client.messages.stream(

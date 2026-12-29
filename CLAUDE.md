@@ -30,7 +30,9 @@ It is a **learning project and a resume / portfolio piece**. Both goals shape ev
   (no copies), so keep those modules' interfaces stable. `loader.py` + `chunker.py` are the old version, kept as the
   benchmark's baseline; `store_numpy.py` + `compare_stores.py` are the old NumPy-vs-Chroma check.
 - Root: the research agent (Claude API, hand-written loop). `app.py` (Gradio page, localhost:7860) or `chat.py` (terminal) → `agent.py` (the loop; yields events; history
-  is append-only) → `tools.py` (`search_library`, `read_paper`) + `prompts.py`. Knobs: `AGENT_*` in `config.py`.
+  is append-only) → `tools.py` (`search_papers`, `read_paper`, and `search_web`, `read_web_page` from `web.py`, Tavily) + `prompts.py`.
+  Page colours and layout: `style.css` (owner wants simple, subtle greys, not Claude's colours). Answers: at least two full
+  paragraphs, and never a word about the library or the search. Knobs: `AGENT_*` in `config.py`.
   Tests without API calls: `python -m unittest discover tests`. `check_access.py` tests the key and internet access.
   `ask.py` + `generator.py` (Groq) stay: the end-to-end eval measures them.
 - [RESULTS.md](RESULTS.md): **the findings log.** Every experiment, run and notable observation gets a dated entry here.
@@ -121,8 +123,8 @@ eval sets, result tables and plots go in.
 
 ## Current state (2026-12-28)
 
-**Research agent: step 1 of [PLAN.md](PLAN.md) done** (2026-12-28), tested on the laptop with 6 papers. To do on Great Lakes:
-`pip install "anthropic>=2"`, `ANTHROPIC_API_KEY` in `.env`, `python check_access.py` in a job, `python build_index.py`
+**Research agent: steps 1 and 3 of [PLAN.md](PLAN.md) done** (2026-12-28), tested on the laptop with all 21 papers. To do on Great Lakes:
+`pip install "anthropic>=2" tavily-python "gradio>=6"`, `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` in `.env`, `python check_access.py` in a job, `python build_index.py`
 (adds `page_end` for page-range citations), `python chat.py`. A first web page (`app.py`) was
 brought forward from step 4; upload, saved chats, "Add to library" and a password are still open.
 On the laptop, run it with the project environment: `.venv\Scripts\python app.py`. Next: step 2, the RAG threshold experiment.
